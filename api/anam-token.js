@@ -1,38 +1,32 @@
-// Mints a short-lived Anam session token for Euclid's face and voice.
-// Anam only renders and speaks: his words come from /api/euclid, and the
-// browser hands them over with talk(). That is what CUSTOMER_CLIENT_V1 means.
-
-// Stand-ins until a proper Euclid avatar exists: an illustrated bearded man
-// and a deep British voice. Override with ANAM_AVATAR_ID / ANAM_VOICE_ID.
-const DEFAULT_AVATAR = '0e0af1a3-1475-4f9a-a232-7f1659d54509' // "Owen", illustrated
-const DEFAULT_VOICE = 'b61cc47c-59fe-5956-a2cf-a3c51cb5a5eb' // "Daniel", GB
+// Mints a short-lived Anam session token for Euclid.
+//
+// Euclid is a saved persona in Anam (brain, voice, face and tools all live
+// there; his prompt is versioned in persona/euclid-prompt.md). This function
+// only exchanges the server's API key for a token the browser can use.
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'Use POST.' })
-  if (!process.env.ANAM_API_KEY) return res.status(404).json({ error: 'Anam is not configured.' })
+
+  const personaId = process.env.ANAM_PERSONA_ID
+  if (!personaId) return res.status(500).json({ error: 'ANAM_PERSONA_ID is not set.' })
+
+  // Local dev without an API key: a token minted ahead of time (one hour,
+  // bound to Euclid's persona) stands in. Never set this in production.
+  if (!process.env.ANAM_API_KEY) {
+    if (process.env.ANAM_DEV_SESSION_TOKEN) {
+      return res.status(200).json({ sessionToken: process.env.ANAM_DEV_SESSION_TOKEN })
+    }
+    return res.status(500).json({ error: 'ANAM_API_KEY is not set.' })
+  }
 
   try {
     const r = await fetch('https://api.anam.ai/v1/auth/session-token', {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${process.env.ANAM_API_KEY}`,
-      },
-      body: JSON.stringify({
-        expiresInSeconds: 300,
-        maxSessions: 3,
-        personaConfig: {
-          name: 'Euclid',
-          avatarId: process.env.ANAM_AVATAR_ID || DEFAULT_AVATAR,
-          voiceId: process.env.ANAM_VOICE_ID || DEFAULT_VOICE,
-          llmId: 'CUSTOMER_CLIENT_V1',
-          maxSessionLengthSeconds: 1200,
-        },
-      }),
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${process.env.ANAM_API_KEY}` },
+      body: JSON.stringify({ expiresInSeconds: 300, maxSessions: 3, personaConfig: { personaId } }),
     })
     if (!r.ok) {
-      const detail = await r.text()
-      console.error('[anam]', r.status, detail)
+      console.error('[anam]', r.status, await r.text())
       return res.status(502).json({ error: `Anam refused: ${r.status}` })
     }
     const { sessionToken } = await r.json()
