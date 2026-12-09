@@ -4,6 +4,11 @@
 // there; his prompt is versioned in persona/euclid-prompt.md). This function
 // only exchanges the server's API key for a token the browser can use.
 
+import { allow, clientIp } from './_store.js'
+
+// Each session spends Anam minutes, so one visitor gets a few per hour.
+const SESSIONS_PER_HOUR = 4
+
 export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'Use POST.' })
 
@@ -17,6 +22,10 @@ export default async function handler(req, res) {
       return res.status(200).json({ sessionToken: process.env.ANAM_DEV_SESSION_TOKEN })
     }
     return res.status(500).json({ error: 'ANAM_API_KEY is not set.' })
+  }
+
+  if (!(await allow('euclid', clientIp(req), SESSIONS_PER_HOUR, 3600))) {
+    return res.status(429).json({ error: 'Euclid needs a rest. Come back within the hour.' })
   }
 
   try {
