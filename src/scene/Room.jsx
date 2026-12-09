@@ -24,11 +24,20 @@ function useHighlight(target) {
   return ref
 }
 
+// How hard the pretend world is straining: rises as the proof closes in.
+const strainOf = s =>
+  s.beat === 'escape' ? 1
+  : s.done.pearl ? 0.65
+  : s.beat === 'test' ? 0.2 + 0.1 * Math.min(3, s.tests.length)
+  : s.done.one ? 0.15
+  : 0
+
 // ── Camera ────────────────────────────────────────────────────────────────
 
 function CameraRig() {
   const s = useProof()
   const look = useRef(new THREE.Vector3(0, 1.5, 0))
+  const tremor = useRef({ until: 0, next: 4 })
   useFrame(({ camera, clock }, dt) => {
     let pos, at
     if (s.beat === 'door') { pos = [0, 1.6, 4.4]; at = [0, 1.55, 0] }
@@ -38,6 +47,18 @@ function CameraRig() {
     camera.position.lerp(new THREE.Vector3(...pos), k)
     look.current.lerp(new THREE.Vector3(...at), k)
     camera.lookAt(look.current)
+    const strain = strainOf(s)
+    const tm = tremor.current
+    const now = clock.elapsedTime
+    if (strain > 0 && s.beat !== 'escape' && now > tm.next) {
+      tm.until = now + 0.35
+      tm.next = now + 3 + Math.random() * 5 * (1.2 - strain)
+    }
+    if (now < tm.until) {
+      const a = 0.012 * strain
+      camera.position.x += Math.sin(now * 53) * a
+      camera.position.y += Math.sin(now * 47) * a
+    }
     if (s.beat === 'escape' && !s.done.escape) {
       const t = clock.elapsedTime
       camera.position.x += Math.sin(t * 41) * 0.035 + Math.sin(t * 17) * 0.03
@@ -102,8 +123,9 @@ function GhostRoom() {
       <BlackOne />
       <TestFlights />
       {s.done.pearl && <Shatter />}
-      {s.done.pearl && s.beat !== 'done' && <Pieces />}
+      {s.done.pearl && s.beat === 'pearl' && <Pieces />}
       {s.beat === 'escape' && <ExitDoor />}
+      {s.beat === 'escape' && <SuppositionBreaks />}
       <Sparkles count={60} scale={[6, 3, 14]} position={[0, 1.6, -7]} size={2} speed={0.2} color="#e8ecff" opacity={0.5} />
     </group>
   )
@@ -424,6 +446,79 @@ function Piece({ pc, k, glow, start }) {
   )
 }
 
+// At the contradiction, the supposition itself appears, strains, and falls apart.
+const SUPPOSE = [['SUPPOSE', 'THERE', 'ARE', 'ONLY'], ['FINITELY', 'MANY', 'PRIMES']]
+const SUP_FS = 0.3
+const wordW = w => w.length * SUP_FS * 0.66
+
+function SuppositionBreaks() {
+  const words = useMemo(() => {
+    const out = []
+    SUPPOSE.forEach((line, row) => {
+      const gap = SUP_FS * 0.35
+      const total = line.reduce((a, w) => a + wordW(w), 0) + gap * (line.length - 1)
+      let x = -total / 2
+      line.forEach(w => {
+        out.push({
+          w,
+          x: x + wordW(w) / 2,
+          y: row === 0 ? 0.22 : -0.22,
+          v: new THREE.Vector3((Math.random() - 0.5) * 1.2, Math.random() * 1.5, Math.random() * 0.8),
+          spin: new THREE.Vector3((Math.random() - 0.5) * 4, (Math.random() - 0.5) * 2, (Math.random() - 0.5) * 5),
+          delay: Math.random() * 0.5,
+        })
+        x += wordW(w) + gap
+      })
+    })
+    return out
+  }, [])
+  const refs = useRef([])
+  const born = useRef(null)
+  const state = useRef(words.map(w => ({ p: new THREE.Vector3(w.x, w.y, 0), r: new THREE.Euler(), v: w.v.clone() })))
+  const [phase, setPhase] = useState('appear')
+  useFrame(({ clock }, dt) => {
+    if (born.current === null) born.current = clock.elapsedTime
+    const age = clock.elapsedTime - born.current
+    const ph = age < 1.0 ? 'appear' : age < 2.0 ? 'strain' : 'fall'
+    if (ph !== phase) setPhase(ph)
+    words.forEach((w, k) => {
+      const m = refs.current[k]
+      const st = state.current[k]
+      if (!m) return
+      if (ph === 'appear') {
+        m.scale.setScalar(ease(clamp01(age / 0.8)))
+      } else if (ph === 'strain') {
+        m.scale.setScalar(1)
+        m.position.set(w.x + (Math.random() - 0.5) * 0.02, w.y + (Math.random() - 0.5) * 0.02, 0)
+        return
+      } else if (age - 2.0 > w.delay) {
+        const floor = -2.5
+        if (st.p.y > floor) {
+          st.v.y -= 9.8 * dt
+          st.p.addScaledVector(st.v, dt)
+          st.r.x += w.spin.x * dt; st.r.y += w.spin.y * dt; st.r.z += w.spin.z * dt
+        } else {
+          st.p.y = floor
+          st.r.x = -Math.PI / 2
+        }
+      }
+      m.position.copy(st.p)
+      m.rotation.copy(st.r)
+    })
+  })
+  const color = phase === 'appear' ? '#4a4f63' : '#b3261a'
+  return (
+    <group position={[-0.95, 2.6, -6.6]} rotation={[0, 0.22, 0]}>
+      {words.map((w, k) => (
+        <group key={k} ref={el => (refs.current[k] = el)} position={[w.x, w.y, 0]}>
+          <Text font={fontUrl} fontSize={SUP_FS} color={color} anchorX="center" anchorY="middle">{w.w}</Text>
+        </group>
+      ))}
+      {phase === 'strain' && <pointLight position={[0, 0, 0.6]} intensity={5} color="#ff5533" distance={4} />}
+    </group>
+  )
+}
+
 function ExitDoor() {
   const s = useProof()
   const mat = useRef()
@@ -442,11 +537,6 @@ function ExitDoor() {
         <boxGeometry args={[1.5, 2.7, 0.1]} />
         <meshStandardMaterial ref={mat} color="#3a2a1a" emissive="#ffcf6a" />
       </mesh>
-      {!s.done.escape && (
-        <Billboard position={[0, 3.05, 0]}>
-          <Text font={fontUrl} fontSize={0.22} color="#7a1f12">Use the iron cross!</Text>
-        </Billboard>
-      )}
       <pointLight position={[0, 1.4, 0.6]} intensity={6} color="#ffd27a" distance={6} />
     </group>
   )
@@ -469,9 +559,9 @@ function SunRoom() {
       <group ref={medal} position={[0, 1.45, 0]}>
         <mesh rotation-x={Math.PI / 2}>
           <cylinderGeometry args={[0.42, 0.42, 0.05, 64]} />
-          <meshStandardMaterial color="#e2b04a" metalness={1} roughness={0.22} emissive="#8a5a10" emissiveIntensity={0.4} />
+          <meshStandardMaterial color="#f0c458" metalness={0.35} roughness={0.3} emissive="#c98a1c" emissiveIntensity={0.55} />
         </mesh>
-        <Text font={fontUrl} position={[0, 0, 0.03]} fontSize={0.075} color="#5a3a08" textAlign="center" maxWidth={0.7} lineHeight={1.15}>
+        <Text font={fontUrl} position={[0, 0, 0.032]} fontSize={0.075} color="#4a2c04" textAlign="center" maxWidth={0.7} lineHeight={1.15}>
           {'There are\ninfinitely many\nprime numbers.'}
         </Text>
       </group>
@@ -488,15 +578,21 @@ function Atmosphere() {
   const sun = s.beat === 'done'
   const breaking = s.beat === 'escape'
   const red = useRef()
-  useFrame(() => {
+  const amb = useRef()
+  useFrame(({ clock }) => {
     if (red.current) red.current.intensity = breaking ? 2 + Math.sin(Date.now() / 90) * 1.5 : 0
+    if (amb.current && !sun) {
+      const t = clock.elapsedTime
+      const dip = Math.max(0, Math.sin(t * 13) * Math.sin(t * 2.3) * Math.sin(t * 0.7))
+      amb.current.intensity = 1.1 * (1 - strainOf(s) * 0.35 * dip)
+    }
   })
   const bg = sun ? '#f6e7c8' : s.beat === 'door' ? '#2b2433' : '#c3c9d6'
   return (
     <>
       <color attach="background" args={[bg]} />
       {!sun && <fog attach="fog" args={[bg, s.beat === 'door' ? 6 : 3, s.beat === 'door' ? 30 : 20]} />}
-      <ambientLight intensity={sun ? 0.9 : 1.1} color={sun ? '#fff3dc' : '#e6ebff'} />
+      <ambientLight ref={amb} intensity={sun ? 0.9 : 1.1} color={sun ? '#fff3dc' : '#e6ebff'} />
       <directionalLight position={[2, 6, 4]} intensity={sun ? 0.8 : 0.6} />
       {s.beat === 'door' && <><hemisphereLight args={['#ffe2b8', '#2a2235', 0.9]} /><pointLight position={[-2.2, 2.6, 2.2]} intensity={9} color="#ffb062" distance={9} /></>}
       <pointLight ref={red} position={[0, 3, -4]} color="#ff4422" distance={14} />

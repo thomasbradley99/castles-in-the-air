@@ -14,6 +14,7 @@ export default function App() {
     <div className="stage">
       <Room />
       {!s.started ? <Title /> : <Hud s={s} />}
+      {s.flashAt > 0 && <div className="flash" key={s.flashAt} />}
     </div>
   )
 }

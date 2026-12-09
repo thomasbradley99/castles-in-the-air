@@ -88,3 +88,7 @@ button:disabled { opacity: .5; cursor: default; }
 .finale p { font-family: var(--serif); font-size: 1.3rem; }
 .finale .soon { font-family: var(--sans); font-size: .85rem; letter-spacing: .2em; text-transform: uppercase; opacity: .7; }
 .finale button { margin-top: .5rem; background: none; border: 1px solid rgba(255,255,255,.3); color: var(--parchment); border-radius: 999px; padding: .5rem 1.2rem; }
+
+/* ── White fade into the sunlit room ────────────── */
+.flash { position: absolute; inset: 0; background: #fffaf0; pointer-events: none; opacity: 0; animation: flash 2.6s ease forwards; }
+@keyframes flash { 0% { opacity: 0; } 35% { opacity: 1; } 55% { opacity: 1; } 100% { opacity: 0; } }

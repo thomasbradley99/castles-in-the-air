@@ -33,6 +33,7 @@ const initial = () => ({
   lastTest: null,
   highlight: null,
   demo: null,
+  flashAt: 0,
   euclid: { status: 'off', line: '', lineId: null, you: '' },
 })
 
@@ -118,7 +119,8 @@ export function turnKey() {
   if (!state.started || state.beat !== 'escape' || state.done.escape) return
   markDone('escape')
   stage('Emily turned the black iron cross in the far door and stepped through into a small sunlit room. On a velvet cushion lies a gold medallion engraved: There are infinitely many prime numbers.')
-  setTimeout(() => goTo('done'), 1500)
+  set({ flashAt: Date.now() })
+  setTimeout(() => goTo('done'), 1000)
 }
 
 let lastPoke = 0
