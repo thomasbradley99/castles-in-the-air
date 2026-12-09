@@ -382,7 +382,7 @@ function Pearl() {
     p.y += Math.sin(t * 7) * 0.05 + Math.sin(k * Math.PI) * 0.5
     ref.current.position.copy(p)
     ref.current.scale.setScalar(1 + glow.current * 0.6)
-    const nowSide = k > 0.8 ? 'prime?' : k < 0.2 ? 'not prime?' : side
+    const nowSide = k > 0.8 ? 'on the shelf?' : k < 0.2 ? 'not on the shelf?' : side
     if (nowSide !== side) setSide(nowSide)
   })
   return (
