@@ -34,6 +34,22 @@ button:disabled { opacity: .5; cursor: default; }
 .more:hover { opacity: 1; }
 
 .kicker em { font-family: var(--serif); text-transform: none; letter-spacing: .05em; font-size: 1.15em; }
+.story { min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 2.5rem 1.5rem; gap: .2rem; }
+.intro { display: flex; flex-direction: column; align-items: center; margin-top: 1.4rem; }
+.gilt.big { position: relative; width: min(300px, 62vw); }
+.gilt.big img, .gilt.big video { display: block; width: 100%; aspect-ratio: 4 / 5; object-fit: cover; object-position: 50% 25%; border: 3px solid #3a2a12; }
+.gilt .sound { position: absolute; bottom: 18px; left: 50%; transform: translateX(-50%); border: 0; border-radius: 999px; padding: .45rem 1rem; background: rgba(20,14,30,.8); color: var(--parchment); font-size: .85rem; }
+.speaker { font-family: var(--serif); font-weight: 700; color: var(--gold); letter-spacing: .2em; text-transform: uppercase; font-size: .8rem; margin: 1.1rem 0 .3rem; }
+.intro-line { font-family: var(--serif); font-size: 1.55rem; line-height: 1.35; max-width: 640px; min-height: 4.2em; margin: 0; animation: line-in .7s ease both; }
+@keyframes line-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.intro-dots { display: flex; gap: 6px; margin-top: .4rem; }
+.intro-dots span { width: 7px; height: 7px; border-radius: 50%; background: rgba(255,255,255,.2); cursor: pointer; }
+.intro-dots span.on { background: var(--gold); }
+.cta { display: flex; flex-direction: column; align-items: center; opacity: 0; transform: translateY(8px); transition: opacity .8s ease, transform .8s ease; pointer-events: none; }
+.cta.shown { opacity: 1; transform: none; pointer-events: auto; }
+.cta-row { display: flex; gap: 1.4rem; align-items: center; }
+.cta-row .quiet { margin-top: .9rem; }
+a.quiet { color: var(--parchment); }
 .about-grid { display: grid; grid-template-columns: 230px 1fr; gap: 2.2rem; align-items: start; }
 .portrait { margin: 1.6rem 0 0; text-align: center; }
 .gilt {

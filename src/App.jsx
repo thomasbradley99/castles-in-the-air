@@ -21,6 +21,7 @@ export default function App() {
 
 function Title() {
   const [busy, setBusy] = useState(false)
+  const [ready, setReady] = useState(false)
   async function begin(mic) {
     setBusy(true)
     proof.start()
@@ -32,59 +33,37 @@ function Title() {
   }
   return (
     <div className="landing">
-      <section className="hero">
+      <section className="story">
         <p className="kicker">A playable excerpt from <em>Castles in the Air</em> by John Longley</p>
-        <h1>The Noble Art of Proof</h1>
-        <p className="lede">
-          An infinite castle. The great mathematicians, waiting in its rooms.
-          <br />
-          And the first one you meet is Euclid.
-        </p>
-        <button className="big" disabled={busy} onClick={() => begin(true)}>
-          Meet Euclid
-        </button>
-        <button className="quiet" disabled={busy} onClick={() => begin(false)}>
-          No microphone? Type to him instead
-        </button>
-        <p className="hint">About ten minutes · Talk to him out loud · Ask him anything</p>
-        <a className="more" href="#about">What is this? ↓</a>
+        <IntroFrame onReady={() => setReady(true)} />
+        <div className={`cta ${ready ? 'shown' : ''}`}>
+          <button className="big" disabled={busy} onClick={() => begin(true)}>
+            Meet Euclid
+          </button>
+          <div className="cta-row">
+            <button className="quiet" disabled={busy} onClick={() => begin(false)}>
+              No microphone? Type to him
+            </button>
+            <a className="quiet" href="#reviews">Leave a review ↓</a>
+          </div>
+          <p className="hint">About ten minutes · Talk to him out loud · Ask him anything</p>
+        </div>
       </section>
 
       <section id="about" className="about">
-        <div className="about-grid">
-          <figure className="portrait">
-            <div className="gilt">
-              <img src="/euclid-ribera.jpg" alt="Euclid, painted by Jusepe de Ribera" />
-            </div>
-            <figcaption>Euclid of Alexandria</figcaption>
-          </figure>
-          <div>
-            <h2>The book</h2>
-            <p>
-              <em>Castles in the Air</em> is a phenomenal book by John Longley. It's a fairy tale
-              about Emily, who explores an infinite castle and meets the great mathematicians in its
-              rooms. One by one, they show her the state of mathematics: what has been proved, how,
-              and why it is beautiful.
-            </p>
-            <h2>This excerpt</h2>
-            <p>
-              This is a short, playable excerpt from the first chapter. You step into Emily's shoes,
-              and the first person you meet is Euclid: about 2,300 years old, a little grand, very
-              kind, and about to show you why the prime numbers never run out.
-            </p>
-          </div>
-        </div>
-        <h2>A new kind of entertainment</h2>
+        <h2>The book</h2>
+        <p>
+          <em>Castles in the Air</em> is a phenomenal book by John Longley. It's a fairy tale about
+          Emily, who explores an infinite castle and meets the great mathematicians in its rooms.
+          One by one, they show her the state of mathematics: what has been proved, how, and why it
+          is beautiful. This is a short, playable excerpt from its first chapter.
+        </p>
+        <h2>A new kind of game</h2>
         <p>
           Euclid is not a cutscene, and he is not a chatbot in a box. He is a live character. He
           hears you, answers you, points things out and changes the world around you as you go.
-          You don't watch the proof: you walk through it with him, and you can argue with him
-          whenever it doesn't make sense.
-        </p>
-        <p>
-          We're experimenting with what this medium can be, and we're learning fast. If it delighted
-          you, confused you or made you laugh, please leave a like and a review below. It genuinely
-          helps us bring the rest of the castle to life.
+          We're experimenting with what this can be. If you'd like to see more of the castle,
+          tell us below.
         </p>
       </section>
 
@@ -94,6 +73,65 @@ function Title() {
         Based on <em>Castles in the Air</em> by John Longley. Euclid's face comes from Jusepe de
         Ribera's painting <em>Euclid</em> (c. 1630–35), J. Paul Getty Museum.
       </footer>
+    </div>
+  )
+}
+
+// ── Euclid's welcome ──────────────────────────────────────────────────────
+// The painting in its gilded frame, and Euclid's words beneath it, line by line.
+// If /euclid-intro.mp4 exists (rendered from his Anam persona), the painting
+// comes alive and speaks them; otherwise the lines appear on their own.
+
+const INTRO = [
+  'Ah. There you are.',
+  'Welcome to the castle. It goes on for ever: room after room, and in every one, a mathematician waiting to show you something beautiful.',
+  'I am Euclid. I am the first you will meet.',
+  'This castle is an experiment, a new kind of game: you do not read the story, you talk to it.',
+  'So if you are curious, leave us a review below. It tells us whether to build the next room.',
+  'Now. Shall we begin?',
+]
+const lineMs = line => 1400 + line.length * 55
+
+function IntroFrame({ onReady }) {
+  const [i, setI] = useState(0)
+  const [video, setVideo] = useState(false)
+  const [sound, setSound] = useState(false)
+  const vid = useRef(null)
+  useEffect(() => {
+    fetch('/euclid-intro.mp4', { method: 'HEAD' })
+      .then(r => setVideo(r.ok && (r.headers.get('content-type') || '').includes('video')))
+      .catch(() => {})
+  }, [])
+  useEffect(() => {
+    if (i >= 2) onReady()
+    if (i >= INTRO.length - 1) return
+    const t = setTimeout(() => setI(i + 1), lineMs(INTRO[i]))
+    return () => clearTimeout(t)
+  }, [i])
+  function unmute() {
+    const v = vid.current
+    if (!v) return
+    v.muted = false
+    v.currentTime = 0
+    v.play()
+    setSound(true)
+    setI(0)
+  }
+  return (
+    <div className="intro">
+      <div className="gilt big">
+        {video ? (
+          <video ref={vid} src="/euclid-intro.mp4" autoPlay muted playsInline poster="/euclid-ribera.jpg" />
+        ) : (
+          <img src="/euclid-ribera.jpg" alt="Euclid, painted by Jusepe de Ribera" />
+        )}
+        {video && !sound && <button className="sound" onClick={unmute}>🔊 Hear him</button>}
+      </div>
+      <p className="speaker">Euclid</p>
+      <p className="intro-line" key={i}>{INTRO[i]}</p>
+      <div className="intro-dots">
+        {INTRO.map((_, k) => <span key={k} className={k <= i ? 'on' : ''} onClick={() => setI(k)} />)}
+      </div>
     </div>
   )
 }
