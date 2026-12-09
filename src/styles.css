@@ -37,7 +37,7 @@ button:disabled { opacity: .5; cursor: default; }
 .story { min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 2.5rem 1.5rem; gap: .2rem; }
 .intro { display: flex; flex-direction: column; align-items: center; margin-top: 1.4rem; }
 .gilt.big { position: relative; width: min(300px, 62vw); }
-.gilt.big img, .gilt.big video { display: block; width: 100%; aspect-ratio: 4 / 5; object-fit: cover; object-position: 50% 25%; border: 3px solid #3a2a12; }
+.gilt.big img, .gilt.big video { display: block; width: 100%; aspect-ratio: 4 / 5; object-fit: cover; object-position: 50% 30%; border: 3px solid #3a2a12; }
 .gilt .sound { position: absolute; bottom: 18px; left: 50%; transform: translateX(-50%); border: 0; border-radius: 999px; padding: .45rem 1rem; background: rgba(20,14,30,.8); color: var(--parchment); font-size: .85rem; }
 .speaker { font-family: var(--serif); font-weight: 700; color: var(--gold); letter-spacing: .2em; text-transform: uppercase; font-size: .8rem; margin: 1.1rem 0 .3rem; }
 .intro-line { font-family: var(--serif); font-size: 1.55rem; line-height: 1.35; max-width: 640px; min-height: 4.2em; margin: 0; animation: line-in .7s ease both; }
@@ -57,7 +57,7 @@ a.quiet { color: var(--parchment); }
   background: linear-gradient(135deg, #8a6420, #f3d27a 25%, #a77a26 50%, #f6dc8e 75%, #7d5a1c);
   box-shadow: 0 18px 40px rgba(0,0,0,.55), inset 0 0 0 2px rgba(60,40,10,.6);
 }
-.gilt img { display: block; width: 100%; aspect-ratio: 4 / 5; object-fit: cover; object-position: 50% 25%; border: 3px solid #3a2a12; }
+.gilt img { display: block; width: 100%; aspect-ratio: 4 / 5; object-fit: cover; object-position: 50% 30%; border: 3px solid #3a2a12; }
 .portrait figcaption { font-family: var(--serif); font-size: 1.05rem; margin-top: .6rem; opacity: .75; }
 @media (max-width: 640px) { .about-grid { grid-template-columns: 1fr; } .portrait { max-width: 220px; margin: 1rem auto 0; } }
 .about, .reviews { max-width: 760px; margin: 0 auto; padding: 3rem 1.5rem; }

@@ -131,7 +131,7 @@ function IntroFrame({ onReady }) {
     <div className="intro">
       <div className="gilt big">
         {video ? (
-          <video ref={vid} src="/euclid-intro.mp4" autoPlay muted playsInline poster="/euclid-ribera.jpg" onTimeUpdate={follow} />
+          <video ref={vid} src="/euclid-intro.mp4" autoPlay muted playsInline poster="/euclid-intro.jpg" onTimeUpdate={follow} />
         ) : (
           <img src="/euclid-ribera.jpg" alt="Euclid, painted by Jusepe de Ribera" />
         )}
