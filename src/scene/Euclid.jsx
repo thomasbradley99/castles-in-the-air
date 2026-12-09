@@ -14,8 +14,8 @@ import { DOORWAY, MARKS, TARGETS } from './places.js'
 const useProof = () => useSyncExternalStore(proof.subscribe, proof.getState)
 
 const SKIN = '#d6a27a'
-const ROBE = '#e7dcc6'
-const DRAPE = '#7a2e22'
+const ROBE = '#e4d9c3'
+const DRAPE = '#f1e9d8'
 const ROPE = '#b08a4a'
 const KEY_GOLD = '#d9b15c'
 const HAIR = '#ecebe6'
@@ -47,7 +47,7 @@ function robeGeometry() {
 
 // Cloth: a soft sheen so the light rolls over the folds.
 function Cloth({ color, ...rest }) {
-  return <meshPhysicalMaterial color={color} roughness={0.88} sheen={0.8} sheenRoughness={0.5} sheenColor="#fff2dc" side={THREE.DoubleSide} {...rest} />
+  return <meshPhysicalMaterial color={color} roughness={0.85} sheen={0.7} sheenRoughness={0.5} sheenColor="#ffffff" emissive={color} emissiveIntensity={0.12} side={THREE.DoubleSide} {...rest} />
 }
 
 // The tunic, the mantle across the chest, the gold-trimmed hem and belt.
@@ -59,7 +59,7 @@ function cloakGeometry() {
   const pts = [
     [0.1, 1.55], [0.2, 1.5], [0.31, 1.42], [0.36, 1.3], [0.35, 1.1], [0.37, 0.8], [0.41, 0.55], [0.44, 0.34],
   ].map(([x, y]) => new THREE.Vector2(x, y))
-  const g = new THREE.LatheGeometry(pts, 96, 0.25, Math.PI * 2 - 1.3)
+  const g = new THREE.LatheGeometry(pts, 96, 0.25, Math.PI + 1.1)
   const pos = g.attributes.position
   for (let i = 0; i < pos.count; i++) {
     let x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i)
@@ -149,7 +149,7 @@ function Robes({ robe }) {
       <mesh geometry={cloak}>
         <Cloth color={DRAPE} />
       </mesh>
-      <KeyBand r={0.462} y={0.37} h={0.07} phiStart={0.25 + TWIST * (0.37 - 0.9)} phiLength={Math.PI * 2 - 1.3} repeat={7} />
+      <KeyBand r={0.462} y={0.37} h={0.07} phiStart={0.25 + TWIST * (0.37 - 0.9)} phiLength={Math.PI + 1.1} repeat={5} />
       <mesh position={[0, 0.98, 0]} rotation={[Math.PI / 2, 0, 0]}>
         <torusGeometry args={[0.245, 0.01, 8, 40]} />
         <meshStandardMaterial color={ROPE} roughness={0.7} />
@@ -171,7 +171,7 @@ const faceFrag = `
     vec2 p = (vUv - 0.5) * 2.0;
     float d = length(p * vec2(1.0, 0.92));
     float a = 1.0 - smoothstep(0.72, 1.0, d);
-    float brow = 0.86 * mix(1.0, 0.25, smoothstep(0.48, 0.8, vUv.y));
+    float brow = 0.95 * mix(1.0, 0.35, smoothstep(0.5, 0.82, vUv.y));
     gl_FragColor = vec4(c.rgb * brow * mix(1.0, 0.3, smoothstep(0.5, 1.0, d)), a);
     #include <colorspace_fragment>
   }`
@@ -202,7 +202,7 @@ const CAP = 0.86
 function Hood() {
   return (
     <group position={[0, 1.7, 0]} scale={[1, 1.22, 1.05]}>
-      <mesh position={[0, 0.006, 0.018]} scale={[1.07, 1.02, 1.13]}>
+      <mesh position={[0, 0, 0.01]} scale={[1.015, 1.005, 1.07]}>
         <sphereGeometry args={[0.215, 48, 20, 0, Math.PI * 2, 0, CAP]} />
         <Cloth color={DRAPE} />
       </mesh>
