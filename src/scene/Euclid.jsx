@@ -14,9 +14,10 @@ import { DOORWAY, MARKS, TARGETS } from './places.js'
 const useProof = () => useSyncExternalStore(proof.subscribe, proof.getState)
 
 const SKIN = '#d6a27a'
-const ROBE = '#2b2723'
-const DRAPE = '#1e1b19'
-const ROPE = '#6b5a44'
+const ROBE = '#e7dcc6'
+const DRAPE = '#7a2e22'
+const ROPE = '#b08a4a'
+const KEY_GOLD = '#d9b15c'
 const HAIR = '#ecebe6'
 
 const DOWN = new THREE.Vector3(0, -1, 0)
@@ -36,8 +37,8 @@ function robeGeometry() {
   for (let i = 0; i < pos.count; i++) {
     const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i)
     const th = Math.atan2(x, z)
-    const depth = THREE.MathUtils.smoothstep(1.05 - y, 0, 0.9)
-    const k = 1 + 0.045 * depth * Math.sin(th * 9 + y * 2.2) + 0.02 * depth * Math.sin(th * 23)
+    const depth = THREE.MathUtils.smoothstep(1.2 - y, 0, 1.0)
+    const k = 1 + 0.018 * Math.sin(th * 26) * (0.4 + depth) + 0.03 * depth * Math.sin(th * 7 + y * 2)
     pos.setXYZ(i, x * k, y, z * k)
   }
   g.computeVertexNormals()
@@ -46,26 +47,94 @@ function robeGeometry() {
 
 // Cloth: a soft sheen so the light rolls over the folds.
 function Cloth({ color, ...rest }) {
-  return <meshPhysicalMaterial color={color} roughness={0.92} sheen={0.6} sheenRoughness={0.6} sheenColor="#8c8172" side={THREE.DoubleSide} {...rest} />
+  return <meshPhysicalMaterial color={color} roughness={0.88} sheen={0.8} sheenRoughness={0.5} sheenColor="#fff2dc" side={THREE.DoubleSide} {...rest} />
 }
 
 // The tunic, the mantle across the chest, the gold-trimmed hem and belt.
+const TWIST = 0.85
+
+// The himation: a big wool mantle wrapped round him, over his left shoulder
+// and under his right arm, so the chiton shows down his right side.
 function cloakGeometry() {
   const pts = [
-    [0.1, 1.55], [0.2, 1.5], [0.31, 1.42], [0.36, 1.3], [0.35, 1.1], [0.37, 0.8], [0.41, 0.5], [0.45, 0.22],
+    [0.1, 1.55], [0.2, 1.5], [0.31, 1.42], [0.36, 1.3], [0.35, 1.1], [0.37, 0.8], [0.41, 0.55], [0.44, 0.34],
   ].map(([x, y]) => new THREE.Vector2(x, y))
-  // Open at the front, so the robe shows down the middle.
-  const g = new THREE.LatheGeometry(pts, 72, 0.42, Math.PI * 2 - 0.84)
+  const g = new THREE.LatheGeometry(pts, 96, 0.25, Math.PI * 2 - 1.3)
   const pos = g.attributes.position
   for (let i = 0; i < pos.count; i++) {
-    const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i)
+    let x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i)
     const th = Math.atan2(x, z)
+    // His right is -x. There the mantle passes under the arm, not over it.
+    const right = Math.max(0, -Math.sin(th))
+    const top = 1.55 - 0.5 * right
+    if (y > top) {
+      const r = Math.hypot(x, z)
+      const want = 0.27 + 0.06 * right
+      x *= want / r
+      z *= want / r
+      y = top
+    }
     const depth = THREE.MathUtils.smoothstep(1.4 - y, 0, 1.0)
-    const k = 1 + 0.05 * depth * Math.sin(th * 7 + y * 1.6)
-    pos.setXYZ(i, x * k, y, z * k)
+    const k = 1 + 0.055 * depth * Math.sin(th * 6 + y * 1.4)
+    // Twist, so the open edge sweeps from his left shoulder to his right hip.
+    const tw = TWIST * (y - 0.9)
+    const c = Math.cos(tw), sn = Math.sin(tw)
+    pos.setXYZ(i, (x * c + z * sn) * k, y, (z * c - x * sn) * k)
   }
   g.computeVertexNormals()
   return g
+}
+
+// A Greek key (meander) border, drawn once and wrapped round the hems.
+let keyTex = null
+function greekKey() {
+  if (keyTex) return keyTex
+  const c = document.createElement('canvas')
+  c.width = 256
+  c.height = 40
+  const g = c.getContext('2d')
+  g.fillStyle = '#5c1f16'
+  g.fillRect(0, 0, 256, 40)
+  g.strokeStyle = KEY_GOLD
+  g.lineWidth = 3
+  g.lineCap = 'square'
+  const u = 4, unit = 8 * u, top = 6, bot = 34
+  g.beginPath()
+  g.moveTo(0, 2); g.lineTo(256, 2)
+  g.moveTo(0, 38); g.lineTo(256, 38)
+  for (let x0 = 0; x0 < 256; x0 += unit) {
+    g.moveTo(x0, bot)
+    g.lineTo(x0 + unit, bot)
+    g.moveTo(x0 + u, bot)
+    g.lineTo(x0 + u, top)
+    g.lineTo(x0 + 7 * u, top)
+    g.lineTo(x0 + 7 * u, top + 5 * u)
+    g.lineTo(x0 + 3 * u, top + 5 * u)
+    g.lineTo(x0 + 3 * u, top + 2.5 * u)
+    g.lineTo(x0 + 5 * u, top + 2.5 * u)
+  }
+  g.stroke()
+  keyTex = new THREE.CanvasTexture(c)
+  keyTex.colorSpace = THREE.SRGBColorSpace
+  keyTex.wrapS = THREE.RepeatWrapping
+  keyTex.repeat.set(5, 1)
+  keyTex.anisotropy = 4
+  return keyTex
+}
+
+function KeyBand({ r, y, h = 0.07, phiStart = 0, phiLength = Math.PI * 2, repeat = 5 }) {
+  const tex = useMemo(() => {
+    const t = greekKey().clone()
+    t.repeat.set(repeat, 1)
+    t.needsUpdate = true
+    return t
+  }, [repeat])
+  return (
+    <mesh position={[0, y, 0]}>
+      <cylinderGeometry args={[r, r * 1.01, h, 96, 1, true, phiStart, phiLength]} />
+      <meshStandardMaterial map={tex} roughness={0.8} side={THREE.DoubleSide} />
+    </mesh>
+  )
 }
 
 // The robe, a heavy cloak open down the front, and a rope belt.
@@ -76,12 +145,14 @@ function Robes({ robe }) {
       <mesh geometry={robe}>
         <Cloth color={ROBE} />
       </mesh>
+      <KeyBand r={0.44} y={0.04} h={0.06} repeat={9} />
       <mesh geometry={cloak}>
         <Cloth color={DRAPE} />
       </mesh>
+      <KeyBand r={0.462} y={0.37} h={0.07} phiStart={0.25 + TWIST * (0.37 - 0.9)} phiLength={Math.PI * 2 - 1.3} repeat={7} />
       <mesh position={[0, 0.98, 0]} rotation={[Math.PI / 2, 0, 0]}>
-        <torusGeometry args={[0.24, 0.012, 8, 40]} />
-        <meshStandardMaterial color={ROPE} roughness={1} />
+        <torusGeometry args={[0.245, 0.01, 8, 40]} />
+        <meshStandardMaterial color={ROPE} roughness={0.7} />
       </mesh>
     </group>
   )
@@ -127,7 +198,7 @@ function VideoFace({ id = 'euclid-video' }) {
 
 // A deep cowl: closed over the crown, its peak brought forward over his
 // brow so the top of his face sits in shadow; open below for the face.
-const CAP = 0.92
+const CAP = 0.86
 function Hood() {
   return (
     <group position={[0, 1.7, 0]} scale={[1, 1.22, 1.05]}>
@@ -136,7 +207,7 @@ function Hood() {
         <Cloth color={DRAPE} />
       </mesh>
       <mesh>
-        <sphereGeometry args={[0.215, 48, 28, Math.PI / 2 + 0.66, Math.PI * 2 - 1.32, CAP - 0.05, Math.PI - CAP + 0.05]} />
+        <sphereGeometry args={[0.215, 48, 28, Math.PI / 2 + 0.74, Math.PI * 2 - 1.48, CAP - 0.16, Math.PI - CAP + 0.16]} />
         <Cloth color={DRAPE} />
       </mesh>
       <mesh scale={0.94}>
@@ -152,15 +223,17 @@ function Arm({ side, armRef, handRef }) {
     <group ref={armRef} position={[0.25 * side, 1.38, 0]}>
       <mesh position={[0, -0.16, 0]}>
         <cylinderGeometry args={[0.07, 0.09, 0.34, 20]} />
-        <Cloth color={DRAPE} />
+        <Cloth color={side > 0 ? DRAPE : ROBE} />
       </mesh>
       <group position={[0, -0.32, 0]} rotation={[-0.25, 0, 0]}>
+        {side > 0 && (
+          <mesh position={[0, -0.12, 0]}>
+            <cylinderGeometry args={[0.075, 0.12, 0.28, 24, 1, true]} />
+            <Cloth color={DRAPE} />
+          </mesh>
+        )}
         <mesh position={[0, -0.12, 0]}>
-          <cylinderGeometry args={[0.075, 0.13, 0.28, 24, 1, true]} />
-          <Cloth color={DRAPE} />
-        </mesh>
-        <mesh position={[0, -0.12, 0]}>
-          <cylinderGeometry args={[0.035, 0.035, 0.26, 10]} />
+          <cylinderGeometry args={[0.032, 0.04, 0.26, 12]} />
           <meshStandardMaterial color={SKIN} />
         </mesh>
         <group ref={handRef} position={[0, -0.29, 0]}>
