@@ -269,6 +269,7 @@ a.quiet { color: var(--parchment); }
 .ctas { display: flex; gap: .9rem; flex-wrap: wrap; justify-content: center; }
 .cta-btn { font-family: var(--mono); font-weight: 500; font-size: .86rem; letter-spacing: .12em; text-transform: uppercase; display: inline-flex; align-items: center; gap: .65rem;
   padding: 1rem 1.4rem; border-radius: 6px; cursor: pointer; transition: transform .15s ease, box-shadow .15s ease, background .15s ease; }
+a.cta-btn { text-decoration: none; }
 .cta-btn .ico { font-size: 1rem; line-height: 1; }
 .cta-btn.primary { background: #f3dc9c; color: #15101d; border: 2px solid #f3dc9c; font-size: 1rem; padding: 1.1rem 1.8rem; box-shadow: 0 8px 28px rgba(243,220,156,.35), 0 4px 0 #b8964f; }
 .cta-btn.ghost { background: rgba(8,16,48,.72); color: #fbf1d6; border: 2px solid rgba(251,241,214,.55); backdrop-filter: blur(6px); box-shadow: 0 6px 20px rgba(5,12,40,.4); }

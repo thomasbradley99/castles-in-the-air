@@ -116,6 +116,13 @@ function Title() {
             <span className="ico">★</span>
             Leave a review{n ? ` (${n})` : ''}
           </button>
+          {TIP_URL && (
+            <a className="cta-btn ghost" href={TIP_URL} target="_blank" rel="noopener"
+              onClick={() => track('tip_clicked', { from: 'landing' })}>
+              <span className="ico">☕</span>
+              Tip the makers
+            </a>
+          )}
         </div>
         <button className="lp-link" disabled={busy} onClick={() => begin(false)}>
           No microphone? Play by typing instead
@@ -125,11 +132,6 @@ function Title() {
       <footer className="lp-foot">
         <span>An experiment in a new kind of game</span>
         <span className="lp-foot-right">
-          {TIP_URL && (
-            <a className="tip" href={TIP_URL} target="_blank" rel="noopener" onClick={() => track('tip_clicked', { from: 'landing' })}>
-              ☕ Tip the makers
-            </a>
-          )}
           <LikeButton likes={data.likes} onLiked={k => setData(d => ({ ...d, likes: k }))} />
         </span>
       </footer>
