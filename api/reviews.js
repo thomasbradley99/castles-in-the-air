@@ -32,6 +32,9 @@ export default async function handler(req, res) {
       const name = clean(b.name, 40) || 'Anonymous'
       const rating = Math.max(1, Math.min(5, Math.round(Number(b.rating) || 5)))
       if (text.length < 3) return res.status(400).json({ error: 'Write a few words first.' })
+      const same = t => t.toLowerCase().replace(/[^a-z0-9]/g, '')
+      const dup = (await listItems(LIST, 50)).find(r => same(r.text) === same(text))
+      if (dup) return res.status(200).json({ review: dup }) // a double post: keep the first
       if (!(await allow('review', ip, 3, 3600))) return res.status(429).json({ error: 'Thanks! You have posted a few already; try again later.' })
       const review = { id: crypto.randomUUID(), name, rating, text, at: new Date().toISOString() }
       await pushItem(LIST, review)
