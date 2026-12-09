@@ -21,7 +21,8 @@ export default function App() {
 
 function Title() {
   const [busy, setBusy] = useState(false)
-  const [ready, setReady] = useState(false)
+  const [drawer, setDrawer] = useState(false)
+  const [data, setData] = useReviews()
   async function begin(mic) {
     setBusy(true)
     proof.start()
@@ -31,116 +32,108 @@ function Title() {
       console.warn(err)
     }
   }
+  const n = data.reviews.length
+  useEffect(() => {
+    const close = e => e.key === 'Escape' && setDrawer(false)
+    addEventListener('keydown', close)
+    return () => removeEventListener('keydown', close)
+  }, [])
   return (
-    <div className="landing">
-      <section className="story">
-        <p className="kicker">Based on <em>Castles in the Air</em>, a book by Professor John Longley</p>
-        <IntroFrame onReady={() => setReady(true)} />
-        <div className={`cta ${ready ? 'shown' : ''}`}>
-          <button className="big" disabled={busy} onClick={() => begin(true)}>
-            Meet Euclid
-          </button>
-          <div className="cta-row">
-            <button className="quiet" disabled={busy} onClick={() => begin(false)}>
-              No microphone? Type to him
-            </button>
-            <a className="quiet" href="#reviews">Leave a review ↓</a>
-          </div>
-          <p className="hint">About ten minutes · Talk to him out loud · Ask him anything</p>
+    <div className="lp">
+      <Welcome />
+      <div className="lp-frame" />
+      <div className="lp-left">
+        <div className="lp-tags">
+          <span className="tag">Castles in the Air</span>
+          <span className="sub">The first room · Euclid of Alexandria</span>
         </div>
-      </section>
-
-      <section id="about" className="about">
-        <h2>The book</h2>
-        <p>
-          <em>Castles in the Air</em> is a phenomenal book by Professor John Longley. It's a fairy tale about
-          Emily, who explores an infinite castle and meets the great mathematicians in its rooms.
-          One by one, they show her the state of mathematics: what has been proved, how, and why it
-          is beautiful. This is a short, playable excerpt from its first chapter.
-        </p>
-        <h2>A new kind of game</h2>
-        <p>
-          Euclid is not a cutscene, and he is not a chatbot in a box. He is a live character. He
-          hears you, answers you, points things out and changes the world around you as you go.
-          We're experimenting with what this can be. If you'd like to see more of the castle,
-          tell us below.
-        </p>
-      </section>
-
-      <Reviews />
-
-      <footer className="credits">
-        Based on <em>Castles in the Air</em> by John Longley. Euclid's face comes from Jusepe de
-        Ribera's painting <em>Euclid</em> (c. 1630–35), J. Paul Getty Museum.
+        <h1 className="lp-title">
+          The Noble
+          <br />
+          Art of Proof
+        </h1>
+        <div className="lp-enter">
+          <button className="enter" disabled={busy} onClick={() => begin(true)}>
+            Enter <span>↗</span>
+          </button>
+          <button className="lp-link" disabled={busy} onClick={() => begin(false)}>
+            No microphone? Type instead
+          </button>
+        </div>
+      </div>
+      <footer className="lp-foot">
+        <span>Based on the book by Professor John Longley · An experiment in a new kind of game</span>
+        <span className="lp-foot-right">
+          <LikeButton likes={data.likes} onLiked={k => setData(d => ({ ...d, likes: k }))} />
+          <button className="lp-link" onClick={() => setDrawer(true)}>
+            Reviews{n ? ` (${n})` : ''} ↗
+          </button>
+        </span>
       </footer>
+      {drawer && (
+        <div className="drawer-back" onClick={() => setDrawer(false)}>
+          <aside className="drawer" onClick={e => e.stopPropagation()}>
+            <button className="drawer-x" onClick={() => setDrawer(false)}>×</button>
+            <Reviews data={data} setData={setData} />
+          </aside>
+        </div>
+      )}
     </div>
   )
 }
 
 // ── Euclid's welcome ──────────────────────────────────────────────────────
-// The painting in its gilded frame, and Euclid's words beneath it, line by line.
-// If /euclid-intro.mp4 exists (rendered from his Anam persona), the painting
-// comes alive and speaks them; otherwise the lines appear on their own.
+// A rendered clip of Euclid (his Anam face and voice) fills the right of the
+// screen. It loops silently with captions; "Hear him" plays it with sound.
+// Cue times were measured from the clip's pauses.
 
-const INTRO = [
-  'Ah. There you are.',
-  'Welcome to the castle. It goes on for ever: room after room, and in every one, a mathematician waiting to show you something beautiful.',
-  'I am Euclid. I am the first you will meet.',
-  'This castle is an experiment, a new kind of game: you do not read the story, you talk to it.',
-  'So if you are curious, leave us a review below. It tells us whether to build the next room.',
-  'Now. Shall we begin?',
+const CUES = [
+  [0, 'Ah, there you are.'],
+  [2.6, 'This is an experiment, a new kind of game.'],
+  [6.4, "We are bringing John Longley's fairy tale, Castles in the Air, to life."],
+  [10.7, 'You will explore an infinite mathematical castle, and in its first room, you meet me.'],
+  [16.2, 'If you enjoy it, leave us a review.'],
+  [18.45, 'Now, shall we begin?'],
 ]
-const lineMs = line => 1400 + line.length * 55
 
-function IntroFrame({ onReady }) {
-  const [i, setI] = useState(0)
-  const [video, setVideo] = useState(false)
-  const [sound, setSound] = useState(false)
+function Welcome() {
   const vid = useRef(null)
-  useEffect(() => {
-    fetch('/euclid-intro.mp4', { method: 'HEAD' })
-      .then(r => setVideo(r.ok && (r.headers.get('content-type') || '').includes('video')))
-      .catch(() => {})
-  }, [])
-  useEffect(() => {
-    if (i >= 2) onReady()
-    if (i >= INTRO.length - 1 || sound) return
-    const t = setTimeout(() => setI(i + 1), lineMs(INTRO[i]))
-    return () => clearTimeout(t)
-  }, [i, sound])
-  // With his voice on, the lines follow the video: each line gets its share of
-  // the clip by length.
-  function follow(e) {
-    const v = e.currentTarget
-    if (!sound || !v.duration) return
-    const total = INTRO.reduce((n, l) => n + l.length, 0)
-    let t = (v.currentTime / v.duration) * total, k = 0
-    while (k < INTRO.length - 1 && t > INTRO[k].length) t -= INTRO[k++].length
-    if (k !== i) setI(k)
+  const [line, setLine] = useState(0)
+  const [sound, setSound] = useState(false)
+  function tick(e) {
+    const t = e.currentTarget.currentTime
+    let k = 0
+    while (k < CUES.length - 1 && t >= CUES[k + 1][0]) k++
+    if (k !== line) setLine(k)
   }
-  function unmute() {
+  function hear() {
     const v = vid.current
-    if (!v) return
-    v.muted = false
-    v.currentTime = 0
-    v.play()
-    setSound(true)
-    setI(0)
+    v.muted = !v.muted
+    if (!v.muted) {
+      v.currentTime = 0
+      v.loop = false
+      v.play()
+    } else v.loop = true
+    setSound(!v.muted)
   }
   return (
-    <div className="intro">
-      <div className="gilt big">
-        {video ? (
-          <video ref={vid} src="/euclid-intro.mp4" autoPlay muted playsInline poster="/euclid-intro.jpg" onTimeUpdate={follow} />
-        ) : (
-          <img src="/euclid-ribera.jpg" alt="Euclid, painted by Jusepe de Ribera" />
-        )}
-        {video && !sound && <button className="sound" onClick={unmute}>🔊 Hear him</button>}
-      </div>
-      <p className="speaker">Euclid</p>
-      <p className="intro-line" key={i}>{INTRO[i]}</p>
-      <div className="intro-dots">
-        {INTRO.map((_, k) => <span key={k} className={k <= i ? 'on' : ''} onClick={() => setI(k)} />)}
+    <div className="welcome">
+      <video
+        ref={vid}
+        src="/euclid-intro.mp4"
+        poster="/euclid-intro.jpg"
+        autoPlay
+        muted
+        loop
+        playsInline
+        onTimeUpdate={tick}
+        onEnded={() => setSound(false)}
+      />
+      <div className="welcome-cap">
+        <p key={line}>{CUES[line][1]}</p>
+        <button className="hear" onClick={hear}>
+          {sound ? 'Mute' : '▶  Hear Euclid'}
+        </button>
       </div>
     </div>
   )
@@ -235,8 +228,7 @@ function ago(iso) {
   return d < 30 ? `${d} d ago` : new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
 }
 
-function Reviews() {
-  const [data, setData] = useReviews()
+function Reviews({ data, setData }) {
   const { likes, reviews, loaded } = data
   const avg = reviews.length ? reviews.reduce((a, r) => a + r.rating, 0) / reviews.length : 0
   return (
