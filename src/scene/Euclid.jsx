@@ -14,8 +14,9 @@ import { DOORWAY, MARKS, TARGETS } from './places.js'
 const useProof = () => useSyncExternalStore(proof.subscribe, proof.getState)
 
 const SKIN = '#d6a27a'
-const ROBE = '#a39d92'
-const DRAPE = '#6f6a62'
+const ROBE = '#ddd3c0'
+const DRAPE = '#3c4663'
+const TRIM = '#d4a94e'
 const HAIR = '#ecebe6'
 
 const DOWN = new THREE.Vector3(0, -1, 0)
@@ -27,9 +28,51 @@ const damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt))
 
 function robeGeometry() {
   const pts = [
-    [0.36, 0], [0.33, 0.25], [0.27, 0.7], [0.23, 1.0], [0.25, 1.2], [0.28, 1.34], [0.22, 1.45], [0.09, 1.52], [0, 1.52],
+    [0.43, 0], [0.41, 0.06], [0.36, 0.32], [0.3, 0.66], [0.25, 0.96], [0.25, 1.16], [0.29, 1.31], [0.25, 1.43], [0.13, 1.51], [0, 1.53],
   ].map(([x, y]) => new THREE.Vector2(x, y))
-  return new THREE.LatheGeometry(pts, 40)
+  const g = new THREE.LatheGeometry(pts, 72)
+  // Folds: soft vertical pleats, deepest at the hem, gone by the chest.
+  const pos = g.attributes.position
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i)
+    const th = Math.atan2(x, z)
+    const depth = THREE.MathUtils.smoothstep(1.05 - y, 0, 0.9)
+    const k = 1 + 0.045 * depth * Math.sin(th * 9 + y * 2.2) + 0.02 * depth * Math.sin(th * 23)
+    pos.setXYZ(i, x * k, y, z * k)
+  }
+  g.computeVertexNormals()
+  return g
+}
+
+// Cloth: a soft sheen so the light rolls over the folds.
+function Cloth({ color, ...rest }) {
+  return <meshPhysicalMaterial color={color} roughness={0.82} sheen={1} sheenRoughness={0.45} sheenColor="#fff7e6" side={THREE.DoubleSide} {...rest} />
+}
+
+// The tunic, the mantle across the chest, the gold-trimmed hem and belt.
+function Robes({ robe }) {
+  return (
+    <group>
+      <mesh geometry={robe}>
+        <Cloth color={ROBE} />
+      </mesh>
+      <mesh position={[0, 0.025, 0]} rotation={[Math.PI / 2, 0, 0]}>
+        <torusGeometry args={[0.445, 0.016, 8, 64]} />
+        <meshStandardMaterial color={TRIM} metalness={0.6} roughness={0.35} />
+      </mesh>
+      {/* the mantle, slung over the left shoulder */}
+      <group position={[0, 1.12, 0]} rotation={[0, 0, 0.72]}>
+        <mesh rotation={[Math.PI / 2, 0, 0]} scale={[1, 0.78, 1]}>
+          <torusGeometry args={[0.27, 0.07, 14, 48]} />
+          <Cloth color={DRAPE} />
+        </mesh>
+      </group>
+      <mesh position={[0, 0.98, 0]} rotation={[Math.PI / 2, 0, 0]}>
+        <torusGeometry args={[0.24, 0.014, 8, 40]} />
+        <meshStandardMaterial color={TRIM} metalness={0.6} roughness={0.35} />
+      </mesh>
+    </group>
+  )
 }
 
 // The live Anam face, cut to a soft oval, shown inside his hood.
@@ -73,9 +116,17 @@ function Hood() {
   return (
     <group position={[0, 1.7, 0]} scale={[1, 1.22, 1.05]}>
       <mesh>
-        <sphereGeometry args={[0.215, 36, 24, Math.PI / 2 + 0.78, Math.PI * 2 - 1.56]} />
-        <meshStandardMaterial color={DRAPE} roughness={1} side={THREE.DoubleSide} />
+        <sphereGeometry args={[0.215, 48, 32, Math.PI / 2 + 0.78, Math.PI * 2 - 1.56]} />
+        <Cloth color={DRAPE} />
       </mesh>
+      {[-0.79, -2.35].map(r => (
+        <group key={r} rotation={[0, r, 0]}>
+          <mesh rotation={[0, 0, -Math.PI / 2]}>
+            <torusGeometry args={[0.215, 0.011, 8, 32, Math.PI]} />
+            <meshStandardMaterial color={TRIM} metalness={0.6} roughness={0.35} />
+          </mesh>
+        </group>
+      ))}
       <mesh scale={0.94}>
         <sphereGeometry args={[0.215, 24, 16]} />
         <meshBasicMaterial color="#070505" side={THREE.BackSide} />
@@ -88,13 +139,17 @@ function Arm({ side, armRef, handRef }) {
   return (
     <group ref={armRef} position={[0.25 * side, 1.38, 0]}>
       <mesh position={[0, -0.16, 0]}>
-        <cylinderGeometry args={[0.06, 0.085, 0.34, 14]} />
-        <meshStandardMaterial color={ROBE} roughness={0.95} />
+        <cylinderGeometry args={[0.065, 0.085, 0.34, 20]} />
+        <Cloth color={ROBE} />
       </mesh>
       <group position={[0, -0.32, 0]} rotation={[-0.25, 0, 0]}>
         <mesh position={[0, -0.12, 0]}>
-          <cylinderGeometry args={[0.07, 0.1, 0.26, 14, 1, true]} />
-          <meshStandardMaterial color={ROBE} roughness={0.95} side={THREE.DoubleSide} />
+          <cylinderGeometry args={[0.07, 0.115, 0.26, 24, 1, true]} />
+          <Cloth color={ROBE} />
+        </mesh>
+        <mesh position={[0, -0.25, 0]} rotation={[Math.PI / 2, 0, 0]}>
+          <torusGeometry args={[0.115, 0.01, 8, 28]} />
+          <meshStandardMaterial color={TRIM} metalness={0.6} roughness={0.35} />
         </mesh>
         <mesh position={[0, -0.12, 0]}>
           <cylinderGeometry args={[0.035, 0.035, 0.26, 10]} />
@@ -278,18 +333,7 @@ export default function Euclid() {
         onPointerOver={() => (document.body.style.cursor = 'pointer')}
         onPointerOut={() => (document.body.style.cursor = '')}
       >
-        {/* robe and drape */}
-        <mesh geometry={robe}>
-          <meshStandardMaterial color={ROBE} roughness={0.95} side={THREE.DoubleSide} />
-        </mesh>
-        <mesh position={[0, 1.18, 0]} rotation={[0, 0, 0.62]} scale={[1, 1, 0.82]}>
-          <torusGeometry args={[0.3, 0.05, 10, 40]} />
-          <meshStandardMaterial color={DRAPE} roughness={0.95} />
-        </mesh>
-        <mesh position={[0, 0.98, 0]} rotation={[Math.PI / 2, 0, 0]}>
-          <torusGeometry args={[0.235, 0.018, 8, 32]} />
-          <meshStandardMaterial color="#5a4630" />
-        </mesh>
+        <Robes robe={robe} />
         {/* sandals */}
         {[-1, 1].map(side => (
           <mesh key={side} position={[0.1 * side, 0.03, 0.22]} scale={[1, 0.5, 1.8]}>
@@ -411,17 +455,7 @@ export function Figure({ videoId, waving = true }) {
   })
   return (
     <group>
-      <mesh geometry={robe}>
-        <meshStandardMaterial color={ROBE} roughness={0.95} side={THREE.DoubleSide} />
-      </mesh>
-      <mesh position={[0, 1.18, 0]} rotation={[0, 0, 0.62]} scale={[1, 1, 0.82]}>
-        <torusGeometry args={[0.3, 0.05, 10, 40]} />
-        <meshStandardMaterial color={DRAPE} roughness={0.95} />
-      </mesh>
-      <mesh position={[0, 0.98, 0]} rotation={[Math.PI / 2, 0, 0]}>
-        <torusGeometry args={[0.235, 0.018, 8, 32]} />
-        <meshStandardMaterial color="#5a4630" />
-      </mesh>
+      <Robes robe={robe} />
       <Arm side={1} armRef={armR} handRef={handR} />
       <Arm side={-1} armRef={armL} handRef={handL} />
       <mesh position={[0, 1.53, 0]}>

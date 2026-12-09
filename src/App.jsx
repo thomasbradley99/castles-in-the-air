@@ -8,6 +8,9 @@ import SkyCastle from './scene/SkyCastle.jsx'
 const useProof = () => useSyncExternalStore(proof.subscribe, proof.getState)
 const params = new URLSearchParams(location.search)
 const DEV = params.has('dev')
+// Where tips go (a Stripe Payment Link, Ko-fi or Buy Me a Coffee page). No
+// link, no tip button.
+const TIP_URL = import.meta.env.VITE_TIP_URL || ''
 
 export default function App() {
   const s = useProof()
@@ -120,7 +123,14 @@ function Title() {
 
       <footer className="lp-foot">
         <span>An experiment in a new kind of game</span>
-        <LikeButton likes={data.likes} onLiked={k => setData(d => ({ ...d, likes: k }))} />
+        <span className="lp-foot-right">
+          {TIP_URL && (
+            <a className="tip" href={TIP_URL} target="_blank" rel="noopener">
+              ☕ Tip the makers
+            </a>
+          )}
+          <LikeButton likes={data.likes} onLiked={k => setData(d => ({ ...d, likes: k }))} />
+        </span>
       </footer>
 
       {drawer && (
@@ -400,6 +410,12 @@ function Finale() {
       <p>There are infinitely many prime numbers. You proved it.</p>
       <p className="ask">This is an experiment in a new kind of entertainment. How was it?</p>
       <ReviewForm />
+      {TIP_URL && (
+        <p className="tip-ask">
+          Want the next room built sooner?{' '}
+          <a className="tip" href={TIP_URL} target="_blank" rel="noopener">☕ Tip the makers</a>
+        </p>
+      )}
       <p className="soon">Chapter 2 · Beads and Bracelets · coming soon</p>
       <button className="stay" onClick={() => setShow(false)}>Stay and talk to Euclid</button>
     </div>

@@ -286,3 +286,6 @@ a.quiet { color: var(--parchment); }
   .lp-cap { font-size: 1.05rem; min-height: 2.6em; }
   .lp-foot { left: 24px; right: 24px; bottom: 18px; flex-direction: row; }
 }
+.tip { font-family: var(--mono); font-size: .7rem; letter-spacing: .12em; text-transform: uppercase; color: #15101d; background: #f3dc9c; padding: .45rem .8rem; border-radius: 4px; text-decoration: none; font-weight: 500; }
+.tip:hover { background: #fbe9b8; }
+.finale .tip { display: inline-block; margin-top: .8rem; }
