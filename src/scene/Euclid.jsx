@@ -19,6 +19,7 @@ const DRAPE = '#6f6a62'
 const HAIR = '#ecebe6'
 
 const DOWN = new THREE.Vector3(0, -1, 0)
+const FACE_ON = !new URLSearchParams(location.search).has('noface')
 const tmpV = new THREE.Vector3()
 const tmpQ = new THREE.Quaternion()
 const tmpE = new THREE.Euler()
@@ -29,6 +30,57 @@ function robeGeometry() {
     [0.36, 0], [0.33, 0.25], [0.27, 0.7], [0.23, 1.0], [0.25, 1.2], [0.28, 1.34], [0.22, 1.45], [0.09, 1.52], [0, 1.52],
   ].map(([x, y]) => new THREE.Vector2(x, y))
   return new THREE.LatheGeometry(pts, 40)
+}
+
+// The live Anam face, cut to a soft oval, shown inside his hood.
+// CROP is the part of the video frame holding his face: x, y (from bottom), w, h.
+const CROP = new THREE.Vector4(0.35, 0.24, 0.33, 0.68)
+const FACE_H = 0.42
+
+const faceVert = `varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`
+const faceFrag = `
+  uniform sampler2D map; uniform vec4 crop; varying vec2 vUv;
+  void main() {
+    vec4 c = texture2D(map, crop.xy + vUv * crop.zw);
+    vec2 p = (vUv - 0.5) * 2.0;
+    float d = length(p * vec2(1.0, 0.92));
+    float a = 1.0 - smoothstep(0.72, 1.0, d);
+    gl_FragColor = vec4(c.rgb * mix(1.0, 0.35, smoothstep(0.55, 1.0, d)), a);
+    #include <colorspace_fragment>
+  }`
+
+function VideoFace() {
+  const [tex, aspect] = useMemo(() => {
+    const v = document.getElementById('euclid-video')
+    const t = new THREE.VideoTexture(v)
+    t.colorSpace = THREE.SRGBColorSpace
+    const vw = v.videoWidth || 16, vh = v.videoHeight || 9
+    return [t, (CROP.z * vw) / (CROP.w * vh)]
+  }, [])
+  const mat = useMemo(
+    () => new THREE.ShaderMaterial({ uniforms: { map: { value: tex }, crop: { value: CROP } }, vertexShader: faceVert, fragmentShader: faceFrag, transparent: true, toneMapped: false }),
+    [tex],
+  )
+  return (
+    <mesh position={[0, 1.7, 0.115]} material={mat}>
+      <planeGeometry args={[FACE_H * aspect, FACE_H]} />
+    </mesh>
+  )
+}
+
+function Hood() {
+  return (
+    <group position={[0, 1.7, 0]} scale={[1, 1.22, 1.05]}>
+      <mesh>
+        <sphereGeometry args={[0.215, 36, 24, Math.PI / 2 + 0.78, Math.PI * 2 - 1.56]} />
+        <meshStandardMaterial color={DRAPE} roughness={1} side={THREE.DoubleSide} />
+      </mesh>
+      <mesh scale={0.94}>
+        <sphereGeometry args={[0.215, 24, 16]} />
+        <meshBasicMaterial color="#070505" side={THREE.BackSide} />
+      </mesh>
+    </group>
+  )
 }
 
 function Arm({ side, armRef, handRef }) {
@@ -122,7 +174,7 @@ export default function Euclid() {
     const pointing = h && Date.now() - h.at < 4500 ? TARGETS[h.target] : null
     const lookAt = pointing ?? camera.position
     if (!walking) {
-      tmpV.subVectors(lookAt, m.pos)
+      tmpV.subVectors(camera.position, m.pos)
       const want = Math.atan2(tmpV.x, tmpV.z)
       let dy = want - root.current.rotation.y
       dy = Math.atan2(Math.sin(dy), Math.cos(dy))
@@ -160,7 +212,7 @@ export default function Euclid() {
 
     // ── Head: track the target, nod with speech ─────────────
     head.current.getWorldPosition(tmpV)
-    const toLook = lookAt.clone().sub(tmpV)
+    const toLook = (FACE_ON && s.euclid.status === 'live' ? camera.position : lookAt).clone().sub(tmpV)
     const headYaw = THREE.MathUtils.clamp(Math.atan2(toLook.x, toLook.z) - root.current.rotation.y, -0.9, 0.9)
     const headPitch = THREE.MathUtils.clamp(-Math.atan2(toLook.y, Math.hypot(toLook.x, toLook.z)), -0.5, 0.4)
     const nod = talking ? Math.sin(t * 7.3) * 0.05 * lv * 3 : 0
@@ -210,6 +262,7 @@ export default function Euclid() {
   })
 
   const line = s.euclid.line
+  const liveFace = s.euclid.status === 'live' && FACE_ON
   const showLine = s.started && line && s.euclid.status === 'live'
 
   return (
@@ -257,7 +310,13 @@ export default function Euclid() {
 
         {/* head pivots at the neck */}
         <group ref={head} position={[0, 1.56, 0]}>
-          <group position={[0, -1.56 * 1.35, 0]} scale={1.35}>
+          {liveFace && (
+            <group position={[0, -1.56, 0]}>
+              <Hood />
+              <VideoFace />
+            </group>
+          )}
+          <group visible={!liveFace} position={[0, -1.56 * 1.35, 0]} scale={1.35}>
             <mesh position={[0, 1.67, 0]} scale={[0.95, 1.08, 1]}>
               <sphereGeometry args={[0.12, 28, 24]} />
               <meshStandardMaterial color={SKIN} roughness={0.7} />
@@ -329,7 +388,7 @@ export default function Euclid() {
         </group>
 
         {showLine && (
-          <Html position={[0, 2.15, 0]} center zIndexRange={[20, 0]}>
+          <Html position={[0, liveFace ? 2.3 : 2.15, 0]} center zIndexRange={[20, 0]}>
             <div className="bubble">{line}</div>
           </Html>
         )}

@@ -22,10 +22,10 @@ export const TARGETS = {
 // Where Euclid stands at each beat.
 export const MARKS = {
   door: new THREE.Vector3(-1.55, 0, 1.3),
-  shelf: new THREE.Vector3(1.85, 0, -4.9),
-  one: new THREE.Vector3(1.85, 0, -4.9),
-  test: new THREE.Vector3(1.85, 0, -4.9),
-  pearl: new THREE.Vector3(1.85, 0, -4.9),
+  shelf: new THREE.Vector3(1.55, 0, -3.15),
+  one: new THREE.Vector3(1.55, 0, -3.15),
+  test: new THREE.Vector3(1.55, 0, -3.15),
+  pearl: new THREE.Vector3(1.55, 0, -3.15),
   escape: new THREE.Vector3(1.9, 0, -7.6),
   done: new THREE.Vector3(1.05, 0, -2.3),
 }
