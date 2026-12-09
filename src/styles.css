@@ -33,6 +33,17 @@ button:disabled { opacity: .5; cursor: default; }
 .more { margin-top: 2.5rem; color: var(--parchment); opacity: .6; text-decoration: none; font-size: .9rem; letter-spacing: .05em; }
 .more:hover { opacity: 1; }
 
+.kicker em { font-family: var(--serif); text-transform: none; letter-spacing: .05em; font-size: 1.15em; }
+.about-grid { display: grid; grid-template-columns: 230px 1fr; gap: 2.2rem; align-items: start; }
+.portrait { margin: 1.6rem 0 0; text-align: center; }
+.gilt {
+  padding: 10px; border-radius: 6px;
+  background: linear-gradient(135deg, #8a6420, #f3d27a 25%, #a77a26 50%, #f6dc8e 75%, #7d5a1c);
+  box-shadow: 0 18px 40px rgba(0,0,0,.55), inset 0 0 0 2px rgba(60,40,10,.6);
+}
+.gilt img { display: block; width: 100%; aspect-ratio: 4 / 5; object-fit: cover; object-position: 50% 25%; border: 3px solid #3a2a12; }
+.portrait figcaption { font-family: var(--serif); font-size: 1.05rem; margin-top: .6rem; opacity: .75; }
+@media (max-width: 640px) { .about-grid { grid-template-columns: 1fr; } .portrait { max-width: 220px; margin: 1rem auto 0; } }
 .about, .reviews { max-width: 760px; margin: 0 auto; padding: 3rem 1.5rem; }
 .about h2, .reviews h2 { font-family: var(--serif); font-size: 2.1rem; margin: 1.4rem 0 .5rem; color: #f4e6c6; }
 .about p { font-size: 1.08rem; line-height: 1.7; opacity: .88; margin: 0 0 1rem; }

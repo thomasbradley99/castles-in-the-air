@@ -33,12 +33,12 @@ function Title() {
   return (
     <div className="landing">
       <section className="hero">
-        <p className="kicker">Castles in the Air · Chapter One</p>
+        <p className="kicker">A playable excerpt from <em>Castles in the Air</em> by John Longley</p>
         <h1>The Noble Art of Proof</h1>
         <p className="lede">
-          Two thousand years ago, Euclid proved that the prime numbers never run out.
+          An infinite castle. The great mathematicians, waiting in its rooms.
           <br />
-          Tonight, he is going to prove it again, with you.
+          And the first one you meet is Euclid.
         </p>
         <button className="big" disabled={busy} onClick={() => begin(true)}>
           Meet Euclid
@@ -51,13 +51,29 @@ function Title() {
       </section>
 
       <section id="about" className="about">
-        <h2>A book, brought to life</h2>
-        <p>
-          <em>Castles in the Air</em> is a phenomenal book by John Longley: a fairy tale in which a
-          girl named Emily explores an enchanted castle where the great ideas of mathematics come
-          alive. This is its first chapter, the one where Euclid shows her why the primes go on
-          for ever.
-        </p>
+        <div className="about-grid">
+          <figure className="portrait">
+            <div className="gilt">
+              <img src="/euclid-ribera.jpg" alt="Euclid, painted by Jusepe de Ribera" />
+            </div>
+            <figcaption>Euclid of Alexandria</figcaption>
+          </figure>
+          <div>
+            <h2>The book</h2>
+            <p>
+              <em>Castles in the Air</em> is a phenomenal book by John Longley. It's a fairy tale
+              about Emily, who explores an infinite castle and meets the great mathematicians in its
+              rooms. One by one, they show her the state of mathematics: what has been proved, how,
+              and why it is beautiful.
+            </p>
+            <h2>This excerpt</h2>
+            <p>
+              This is a short, playable excerpt from the first chapter. You step into Emily's shoes,
+              and the first person you meet is Euclid: about 2,300 years old, a little grand, very
+              kind, and about to show you why the prime numbers never run out.
+            </p>
+          </div>
+        </div>
         <h2>A new kind of entertainment</h2>
         <p>
           Euclid is not a cutscene, and he is not a chatbot in a box. He is a live character. He
@@ -68,7 +84,7 @@ function Title() {
         <p>
           We're experimenting with what this medium can be, and we're learning fast. If it delighted
           you, confused you or made you laugh, please leave a like and a review below. It genuinely
-          helps us build the next chapter.
+          helps us bring the rest of the castle to life.
         </p>
       </section>
 

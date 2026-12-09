@@ -610,7 +610,7 @@ export default function Room() {
       {s.beat !== 'done' && s.done.door && <GhostRoom />}
       {s.beat === 'done' && <SunRoom />}
       <Demo />
-      <Euclid />
+      {s.started && <Euclid />}
       <EffectComposer>
         <Bloom luminanceThreshold={0.65} intensity={0.9} mipmapBlur />
         <Vignette darkness={0.45} offset={0.3} />
