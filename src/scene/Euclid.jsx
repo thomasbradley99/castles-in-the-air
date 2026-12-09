@@ -3,7 +3,7 @@
 // pointing at what he's talking about, conjuring), what he's feeling (Anam's
 // emotion cues), and how loud his real voice is right now (the jaw).
 
-import { useMemo, useRef, useSyncExternalStore } from 'react'
+import { useEffect, useMemo, useRef, useSyncExternalStore } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { Html, Sparkles } from '@react-three/drei'
 import * as THREE from 'three'
@@ -49,18 +49,19 @@ const faceFrag = `
     #include <colorspace_fragment>
   }`
 
-function VideoFace() {
+function VideoFace({ id = 'euclid-video' }) {
   const [tex, aspect] = useMemo(() => {
-    const v = document.getElementById('euclid-video')
+    const v = document.getElementById(id)
     const t = new THREE.VideoTexture(v)
     t.colorSpace = THREE.SRGBColorSpace
-    const vw = v.videoWidth || 16, vh = v.videoHeight || 9
+    const vw = v.videoWidth || 1152, vh = v.videoHeight || 768
     return [t, (CROP.z * vw) / (CROP.w * vh)]
   }, [])
   const mat = useMemo(
     () => new THREE.ShaderMaterial({ uniforms: { map: { value: tex }, crop: { value: CROP } }, vertexShader: faceVert, fragmentShader: faceFrag, transparent: true, toneMapped: false }),
     [tex],
   )
+  useEffect(() => () => tex.dispose(), [tex])
   return (
     <mesh position={[0, 1.7, 0.115]} material={mat}>
       <planeGeometry args={[FACE_H * aspect, FACE_H]} />
@@ -393,6 +394,42 @@ export default function Euclid() {
           </Html>
         )}
       </group>
+    </group>
+  )
+}
+
+// Euclid as he greets you on the landing: the same body, his rendered welcome
+// playing as his face, a hand raised in greeting while he speaks.
+export function Figure({ videoId, waving = true }) {
+  const robe = useMemo(robeGeometry, [])
+  const armR = useRef(), armL = useRef(), handR = useRef(), handL = useRef()
+  useFrame(({ clock }, dt) => {
+    const t = clock.elapsedTime
+    const target = waving ? 2.55 + Math.sin(t * 5) * 0.22 : 0.12
+    armR.current.rotation.z = damp(armR.current.rotation.z, target, 4, dt)
+    armL.current.rotation.z = damp(armL.current.rotation.z, -0.12 - Math.sin(t * 0.8) * 0.04, 4, dt)
+  })
+  return (
+    <group>
+      <mesh geometry={robe}>
+        <meshStandardMaterial color={ROBE} roughness={0.95} side={THREE.DoubleSide} />
+      </mesh>
+      <mesh position={[0, 1.18, 0]} rotation={[0, 0, 0.62]} scale={[1, 1, 0.82]}>
+        <torusGeometry args={[0.3, 0.05, 10, 40]} />
+        <meshStandardMaterial color={DRAPE} roughness={0.95} />
+      </mesh>
+      <mesh position={[0, 0.98, 0]} rotation={[Math.PI / 2, 0, 0]}>
+        <torusGeometry args={[0.235, 0.018, 8, 32]} />
+        <meshStandardMaterial color="#5a4630" />
+      </mesh>
+      <Arm side={1} armRef={armR} handRef={handR} />
+      <Arm side={-1} armRef={armL} handRef={handL} />
+      <mesh position={[0, 1.53, 0]}>
+        <cylinderGeometry args={[0.05, 0.06, 0.1, 12]} />
+        <meshStandardMaterial color={SKIN} />
+      </mesh>
+      <Hood />
+      <VideoFace id={videoId} />
     </group>
   )
 }

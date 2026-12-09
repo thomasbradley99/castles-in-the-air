@@ -1,9 +1,10 @@
 // The landing backdrop: a golden castle floating on clouds in a starry blue
 // sky, in the spirit of the book's world. Everything is procedural.
 
-import { useMemo, useRef } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
+import { Figure } from './Euclid.jsx'
 
 const STONE = '#ead6a6'
 const STONE_DARK = '#c9ad78'
@@ -164,22 +165,56 @@ function Drift({ children, speed = 0.08, span = 22 }) {
   return <group ref={ref}>{children}</group>
 }
 
-// Right of the title on a wide screen; centred above it on a phone.
+// The castle sits back in the sky; Euclid rises from it on his own cloud
+// and comes to the front to greet you.
 function Placed({ children }) {
   const portrait = useThree(st => st.size.width < st.size.height)
   return portrait ? (
-    <group position={[-0.35, 1.05, 0]} scale={0.42}>{children}</group>
+    <group position={[1.7, 2.9, -8]} scale={0.5}>{children}</group>
   ) : (
-    <group position={[2.5, -0.35, 0]} scale={0.62}>{children}</group>
+    <group position={[3.6, 0.9, -5]} scale={0.55}>{children}</group>
   )
 }
 
-export default function SkyCastle() {
+const ease = x => 1 - Math.pow(1 - Math.min(1, Math.max(0, x)), 3)
+
+function Greeter({ videoId, waveAt }) {
+  const ref = useRef()
+  const [wave, setWave] = useState(false)
+  const portrait = useThree(st => st.size.width < st.size.height)
+  const from = portrait ? new THREE.Vector3(1.7, 2.6, -8) : new THREE.Vector3(3.6, 0.6, -5)
+  const to = portrait ? new THREE.Vector3(0, -0.35, 0.6) : new THREE.Vector3(0, -0.62, 2.0)
+  const t0 = useRef(null)
+  useFrame(({ clock }) => {
+    const t = clock.elapsedTime
+    if (t0.current === null) t0.current = t
+    const k = ease((t - t0.current - 0.4) / 3.2)
+    const p = ref.current.position
+    p.lerpVectors(from, to, k)
+    p.y += Math.sin(k * Math.PI) * 0.9 + Math.sin(t * 0.9) * 0.06 * k
+    ref.current.scale.setScalar(0.25 + k * (portrait ? 0.75 : 0.85))
+    ref.current.rotation.y = (1 - k) * -0.5 + Math.sin(t * 0.5) * 0.04
+    const since = (performance.now() - waveAt) / 1000
+    const w = (k > 0.85 && t - t0.current < 7.5) || since < 3
+    if (w !== wave) setWave(w)
+  })
+  return (
+    <group ref={ref}>
+      <Figure videoId={videoId} waving={wave} />
+      <group position={[0, -0.05, 0]} scale={0.42}>
+        <Cloud position={[0, -0.25, 0]} seed={77} />
+      </group>
+    </group>
+  )
+}
+
+export default function SkyCastle({ videoId, waveAt = 0 }) {
   return (
     <Canvas className="sky" camera={{ position: [0, 1.4, 9], fov: 40 }} dpr={[1, 2]} gl={{ alpha: true }}>
       <hemisphereLight args={['#bcd4ff', '#6b5a48', 0.9]} />
       <directionalLight position={[-5, 6, 4]} intensity={2.2} color="#ffe3b0" />
       <Stars />
+      <Greeter videoId={videoId} waveAt={waveAt} />
       <Placed>
         <Floating />
         <Cloud position={[-1.5, -0.35, 1.3]} scale={0.9} seed={11} />

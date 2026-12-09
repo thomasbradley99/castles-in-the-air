@@ -24,8 +24,13 @@ function Title() {
   const [busy, setBusy] = useState(false)
   const [drawer, setDrawer] = useState(false)
   const [data, setData] = useReviews()
+  const [line, setLine] = useState(0)
+  const [sound, setSound] = useState(false)
+  const [waveAt, setWaveAt] = useState(0)
+  const vid = useRef(null)
   async function begin(mic) {
     setBusy(true)
+    vid.current?.pause()
     proof.start()
     try {
       await euclid.wake({ mic })
@@ -33,46 +38,91 @@ function Title() {
       console.warn(err)
     }
   }
-  const n = data.reviews.length
+  function listen() {
+    const v = vid.current
+    if (sound) {
+      v.muted = true
+      v.loop = true
+      setSound(false)
+      return
+    }
+    v.muted = false
+    v.loop = false
+    v.currentTime = 0
+    v.play()
+    setSound(true)
+    setWaveAt(performance.now())
+  }
+  function tick(e) {
+    const t = e.currentTarget.currentTime
+    let k = 0
+    while (k < CUES.length - 1 && t >= CUES[k + 1][0]) k++
+    if (k !== line) setLine(k)
+  }
   useEffect(() => {
     const close = e => e.key === 'Escape' && setDrawer(false)
     addEventListener('keydown', close)
     return () => removeEventListener('keydown', close)
   }, [])
+  const n = data.reviews.length
   return (
     <div className="lp">
-      <SkyCastle />
-      <div className="lp-shade" />
-      <Welcome />
+      <video
+        id="intro-video"
+        ref={vid}
+        className="intro-src"
+        src="/euclid-intro.mp4"
+        autoPlay
+        muted
+        loop
+        playsInline
+        crossOrigin="anonymous"
+        onTimeUpdate={tick}
+        onEnded={() => {
+          const v = vid.current
+          v.muted = true
+          v.loop = true
+          v.play()
+          setSound(false)
+        }}
+      />
+      <SkyCastle videoId="intro-video" waveAt={waveAt} />
       <div className="lp-frame" />
-      <div className="lp-left">
-        <div className="lp-tags">
-          <span className="tag">Castles in the Air</span>
-          <span className="sub">The first room · Euclid of Alexandria</span>
-        </div>
-        <h1 className="lp-title">
-          The Noble
-          <br />
-          Art of Proof
-        </h1>
-        <div className="lp-enter">
-          <button className="enter" disabled={busy} onClick={() => begin(true)}>
-            Enter <span>↗</span>
+
+      <header className="lp-head">
+        <span className="tag">Castles in the Air</span>
+        <h1 className="lp-title">The Noble Art of Proof</h1>
+        <span className="sub">Based on the book by Professor John Longley</span>
+      </header>
+
+      <div className="lp-bottom">
+        <p className="lp-cap" key={line}>
+          <span className="who">Euclid</span>
+          {CUES[line][1]}
+        </p>
+        <div className="ctas">
+          <button className="cta-btn ghost" onClick={listen}>
+            <span className="ico">{sound ? '■' : '▶'}</span>
+            {sound ? 'Stop' : 'Listen to Euclid'}
           </button>
-          <button className="lp-link" disabled={busy} onClick={() => begin(false)}>
-            No microphone? Type instead
+          <button className="cta-btn primary" disabled={busy} onClick={() => begin(true)}>
+            Play the game <span className="ico">→</span>
+          </button>
+          <button className="cta-btn ghost" onClick={() => setDrawer(true)}>
+            <span className="ico">★</span>
+            Leave a review{n ? ` (${n})` : ''}
           </button>
         </div>
+        <button className="lp-link" disabled={busy} onClick={() => begin(false)}>
+          No microphone? Play by typing instead
+        </button>
       </div>
+
       <footer className="lp-foot">
-        <span>Based on the book by Professor John Longley · An experiment in a new kind of game</span>
-        <span className="lp-foot-right">
-          <LikeButton likes={data.likes} onLiked={k => setData(d => ({ ...d, likes: k }))} />
-          <button className="lp-link" onClick={() => setDrawer(true)}>
-            Reviews{n ? ` (${n})` : ''} ↗
-          </button>
-        </span>
+        <span>An experiment in a new kind of game</span>
+        <LikeButton likes={data.likes} onLiked={k => setData(d => ({ ...d, likes: k }))} />
       </footer>
+
       {drawer && (
         <div className="drawer-back" onClick={() => setDrawer(false)}>
           <aside className="drawer" onClick={e => e.stopPropagation()}>
@@ -85,11 +135,8 @@ function Title() {
   )
 }
 
-// ── Euclid's welcome ──────────────────────────────────────────────────────
-// A rendered clip of Euclid (his Anam face and voice) fills the right of the
-// screen. It loops silently with captions; "Hear him" plays it with sound.
-// Cue times were measured from the clip's pauses.
-
+// Euclid's welcome: a clip rendered from his Anam persona (face and voice),
+// worn as his face on the landing. Cue times were measured from its pauses.
 const CUES = [
   [0, 'Ah, there you are.'],
   [2.6, 'This is an experiment, a new kind of game.'],
@@ -98,53 +145,6 @@ const CUES = [
   [16.2, 'If you enjoy it, leave us a review.'],
   [18.45, 'Now, shall we begin?'],
 ]
-
-function Welcome() {
-  const vid = useRef(null)
-  const [line, setLine] = useState(0)
-  const [sound, setSound] = useState(false)
-  function tick(e) {
-    const t = e.currentTarget.currentTime
-    let k = 0
-    while (k < CUES.length - 1 && t >= CUES[k + 1][0]) k++
-    if (k !== line) setLine(k)
-  }
-  function hear() {
-    const v = vid.current
-    v.muted = !v.muted
-    if (!v.muted) {
-      v.currentTime = 0
-      v.loop = false
-      v.play()
-    } else v.loop = true
-    setSound(!v.muted)
-  }
-  return (
-    <div className="welcome">
-      <div className="oval">
-      <div className="oval-in">
-      <video
-        ref={vid}
-        src="/euclid-intro.mp4"
-        poster="/euclid-intro.jpg"
-        autoPlay
-        muted
-        loop
-        playsInline
-        onTimeUpdate={tick}
-        onEnded={() => setSound(false)}
-      />
-      </div>
-      </div>
-      <div className="welcome-cap">
-        <p key={line}>{CUES[line][1]}</p>
-        <button className="hear" onClick={hear}>
-          {sound ? 'Mute' : '▶  Hear Euclid'}
-        </button>
-      </div>
-    </div>
-  )
-}
 
 // ── Likes and reviews ─────────────────────────────────────────────────────
 
