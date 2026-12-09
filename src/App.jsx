@@ -34,7 +34,7 @@ function Title() {
   return (
     <div className="landing">
       <section className="story">
-        <p className="kicker">A playable excerpt from <em>Castles in the Air</em> by John Longley</p>
+        <p className="kicker">Based on <em>Castles in the Air</em>, a book by Professor John Longley</p>
         <IntroFrame onReady={() => setReady(true)} />
         <div className={`cta ${ready ? 'shown' : ''}`}>
           <button className="big" disabled={busy} onClick={() => begin(true)}>
@@ -53,7 +53,7 @@ function Title() {
       <section id="about" className="about">
         <h2>The book</h2>
         <p>
-          <em>Castles in the Air</em> is a phenomenal book by John Longley. It's a fairy tale about
+          <em>Castles in the Air</em> is a phenomenal book by Professor John Longley. It's a fairy tale about
           Emily, who explores an infinite castle and meets the great mathematicians in its rooms.
           One by one, they show her the state of mathematics: what has been proved, how, and why it
           is beautiful. This is a short, playable excerpt from its first chapter.
@@ -104,10 +104,20 @@ function IntroFrame({ onReady }) {
   }, [])
   useEffect(() => {
     if (i >= 2) onReady()
-    if (i >= INTRO.length - 1) return
+    if (i >= INTRO.length - 1 || sound) return
     const t = setTimeout(() => setI(i + 1), lineMs(INTRO[i]))
     return () => clearTimeout(t)
-  }, [i])
+  }, [i, sound])
+  // With his voice on, the lines follow the video: each line gets its share of
+  // the clip by length.
+  function follow(e) {
+    const v = e.currentTarget
+    if (!sound || !v.duration) return
+    const total = INTRO.reduce((n, l) => n + l.length, 0)
+    let t = (v.currentTime / v.duration) * total, k = 0
+    while (k < INTRO.length - 1 && t > INTRO[k].length) t -= INTRO[k++].length
+    if (k !== i) setI(k)
+  }
   function unmute() {
     const v = vid.current
     if (!v) return
@@ -121,7 +131,7 @@ function IntroFrame({ onReady }) {
     <div className="intro">
       <div className="gilt big">
         {video ? (
-          <video ref={vid} src="/euclid-intro.mp4" autoPlay muted playsInline poster="/euclid-ribera.jpg" />
+          <video ref={vid} src="/euclid-intro.mp4" autoPlay muted playsInline poster="/euclid-ribera.jpg" onTimeUpdate={follow} />
         ) : (
           <img src="/euclid-ribera.jpg" alt="Euclid, painted by Jusepe de Ribera" />
         )}
