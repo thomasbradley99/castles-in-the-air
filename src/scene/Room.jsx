@@ -38,10 +38,16 @@ function CameraRig() {
   const s = useProof()
   const look = useRef(new THREE.Vector3(0, 1.5, 0))
   const tremor = useRef({ until: 0, next: 4 })
-  useFrame(({ camera, clock }, dt) => {
+  useFrame(({ camera, clock, size }, dt) => {
+    // Keep the same sideways view on a tall phone screen: widen the vertical
+    // field of view as the screen narrows (within reason).
+    const aspect = size.width / size.height
+    const fov = aspect >= 1.2 ? 55 : Math.min(88, (2 * Math.atan(0.72 / aspect) * 180) / Math.PI)
+    if (Math.abs(camera.fov - fov) > 0.1) { camera.fov = fov; camera.updateProjectionMatrix() }
     let pos, at
-    if (s.beat === 'door') { pos = [0, 1.6, 4.4]; at = [0, 1.55, 0] }
+    if (s.beat === 'door') { const dx = aspect < 1 ? -0.75 : 0; pos = [dx, 1.6, 4.4]; at = [dx, 1.55, 0] }
     else if (s.beat === 'done') { pos = [0, 1.55, 1.6]; at = [0, 1.3, -1.6] }
+    else if (aspect < 1) { pos = [-0.1, 2.0, 1.4]; at = [-0.35, 1.25, -6.5] }
     else { pos = [1.0, 1.85, -0.4]; at = [-0.6, 1.25, -6.5] }
     const k = 1 - Math.exp(-dt * 1.6)
     camera.position.lerp(new THREE.Vector3(...pos), k)

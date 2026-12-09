@@ -3,6 +3,7 @@ import * as proof from './game/proof.js'
 import { BEAT_INFO } from './game/proof.js'
 import * as euclid from './euclid/anam.js'
 import Room from './scene/Room.jsx'
+import SkyCastle from './scene/SkyCastle.jsx'
 
 const useProof = () => useSyncExternalStore(proof.subscribe, proof.getState)
 const params = new URLSearchParams(location.search)
@@ -40,6 +41,8 @@ function Title() {
   }, [])
   return (
     <div className="lp">
+      <SkyCastle />
+      <div className="lp-shade" />
       <Welcome />
       <div className="lp-frame" />
       <div className="lp-left">
@@ -118,6 +121,8 @@ function Welcome() {
   }
   return (
     <div className="welcome">
+      <div className="oval">
+      <div className="oval-in">
       <video
         ref={vid}
         src="/euclid-intro.mp4"
@@ -129,6 +134,8 @@ function Welcome() {
         onTimeUpdate={tick}
         onEnded={() => setSound(false)}
       />
+      </div>
+      </div>
       <div className="welcome-cap">
         <p key={line}>{CUES[line][1]}</p>
         <button className="hear" onClick={hear}>
