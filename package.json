@@ -1,0 +1,22 @@
+{
+  "name": "castles-attempt-2",
+  "version": "1.0.0",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "type": "module",
+  "dependencies": {
+    "@anam-ai/js-sdk": "^4.30.1",
+    "@anthropic-ai/sdk": "^1.18.0",
+    "framer-motion": "^15.0.2",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^6.3.1",
+    "vite": "^8.4.2"
+  },
+  "private": true
+}
