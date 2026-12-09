@@ -6,7 +6,7 @@ import * as THREE from 'three'
 import fontUrl from '@fontsource/cormorant-garamond/files/cormorant-garamond-latin-700-normal.woff?url'
 import * as proof from '../game/proof.js'
 import { SHELF_PRIMES } from '../game/proof.js'
-import { EXIT, HAND, PEARL_PERCH, SHELF_X, shelfPos } from './places.js'
+import { EXIT, HAND, SHELF_X, shelfPos } from './places.js'
 import Euclid from './Euclid.jsx'
 
 const useProof = () => useSyncExternalStore(proof.subscribe, proof.getState)
@@ -102,7 +102,7 @@ function GhostRoom() {
       <BlackOne />
       <TestFlights />
       {s.done.pearl && <Shatter />}
-      {s.done.pearl && s.beat !== 'done' && <Pearl />}
+      {s.done.pearl && s.beat !== 'done' && <Pieces />}
       {s.beat === 'escape' && <ExitDoor />}
       <Sparkles count={60} scale={[6, 3, 14]} position={[0, 1.6, -7]} size={2} speed={0.2} color="#e8ecff" opacity={0.5} />
     </group>
@@ -250,7 +250,7 @@ function HeldNumber() {
           metalness={0.2}
         />
       </mesh>
-      <Billboard position={[0, -0.95, 0]}>
+      <Billboard position={[0, -0.95, 0]} visible={show}>
         <Text font={fontUrl} fontSize={0.12} color={isTurq ? '#127a72' : '#b35400'} textAlign="center" maxWidth={2.4}>
           {isTurq ? '(2 × 3 × 5 × 7 × 11 × … all of them) + 1' : '2 × 3 × 5 × 7 × 11 × … all of them'}
         </Text>
@@ -369,31 +369,56 @@ function Shatter() {
   ))
 }
 
-// The pearl that can't decide: drawn to the shelf of primes, then back.
-function Pearl() {
-  const ref = useRef()
+// The turquoise number's prime pieces. Each flies to the shelf looking for its
+// place, finds no room, and bounces back. Every few seconds they try again.
+const PIECES = [
+  { home: new THREE.Vector3(-0.55, 0.75, 0.2), slot: 2, size: 0.15 },
+  { home: new THREE.Vector3(0.0, 0.95, 0.1), slot: 5, size: 0.12 },
+  { home: new THREE.Vector3(0.55, 0.75, 0.2), slot: 8, size: 0.1 },
+]
+const TRY_EVERY = 7
+
+function Pieces() {
   const glow = useHighlight('pearl')
-  const word = useRef()
-  const [side, setSide] = useState('?')
+  const start = useRef(null)
+  return PIECES.map((pc, k) => <Piece key={k} pc={pc} k={k} glow={glow} start={start} />)
+}
+
+function Piece({ pc, k, glow, start }) {
+  const ref = useRef()
+  const mat = useRef()
+  const label = useRef()
+  const [word, setWord] = useState('a prime')
+  const home = useMemo(() => HAND.clone().add(pc.home), [pc])
+  const slot = useMemo(() => shelfPos(pc.slot).add(new THREE.Vector3(0.15, 0.05, 0.46)), [pc])
   useFrame(({ clock }) => {
-    const t = clock.elapsedTime
-    const k = ease((Math.sin(t * 1.9) + 1) / 2)
-    const p = HAND.clone().lerp(PEARL_PERCH, k)
-    p.y += Math.sin(t * 7) * 0.05 + Math.sin(k * Math.PI) * 0.5
-    ref.current.position.copy(p)
-    ref.current.scale.setScalar(1 + glow.current * 0.6)
-    const nowSide = k > 0.8 ? 'on the shelf?' : k < 0.2 ? 'not on the shelf?' : side
-    if (nowSide !== side) setSide(nowSide)
+    if (start.current === null) start.current = clock.elapsedTime
+    const age = clock.elapsedTime - start.current
+    // burst out of the turquoise number to its home
+    const burst = ease(clamp01(age / 0.7))
+    const pos = HAND.clone().lerp(home, burst)
+    // then, in turn, fly to the shelf and bounce off
+    const t = (age - 1.4 - k * 1.3) % TRY_EVERY
+    let w = 'a prime'
+    if (age > 1.4 + k * 1.3 && t < 1.8) {
+      const go = t < 0.8 ? ease(t / 0.8) : 1 - ease(clamp01((t - 0.8) / 1.0))
+      pos.lerp(slot, go)
+      pos.y += Math.sin(go * Math.PI) * 0.4
+      if (t > 0.7) w = 'no room!'
+    }
+    pos.y += Math.sin(clock.elapsedTime * 2 + k) * 0.03
+    ref.current.position.copy(pos)
+    mat.current.emissiveIntensity = 1.4 + glow.current * 2 + (w === 'no room!' ? 1.5 : 0)
+    if (w !== word) setWord(w)
   })
   return (
     <group ref={ref}>
       <mesh>
-        <sphereGeometry args={[0.13, 32, 32]} />
-        <meshStandardMaterial color="#ffffff" emissive="#fff6e8" emissiveIntensity={2.2} roughness={0.05} />
+        <sphereGeometry args={[pc.size, 32, 32]} />
+        <meshStandardMaterial ref={mat} color="#ffffff" emissive="#fff3e0" roughness={0.05} />
       </mesh>
-      <pointLight intensity={2} color="#fff5e0" distance={3} />
-      <Billboard ref={word} position={[0, 0.32, 0]}>
-        <Text font={fontUrl} fontSize={0.15} color="#6b5a3a">{side}</Text>
+      <Billboard ref={label} position={[0, pc.size + 0.15, 0]}>
+        <Text font={fontUrl} fontSize={0.12} color={word === 'no room!' ? '#a3241a' : '#6b5a3a'}>{word}</Text>
       </Billboard>
     </group>
   )

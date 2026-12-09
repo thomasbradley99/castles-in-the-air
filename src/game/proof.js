@@ -11,7 +11,7 @@ export const BEAT_INFO = {
   shelf: { todo: 'Hold the shelf to spin every prime together.', question: 'What numbers divide the orange number?' },
   one: { todo: 'Press your little black 1 onto it.', question: 'In our pretend world, could the turquoise number be prime?' },
   test: { todo: 'Tap primes on the shelf to try dividing the turquoise number.', question: 'Will any prime on the shelf ever divide it?' },
-  pearl: { todo: 'Strike the turquoise number with your hammer.', question: 'Where does the pearl belong: on the shelf, or not?' },
+  pearl: { todo: 'Strike the turquoise number with your hammer.', question: 'Its pieces are primes, and none fit on the shelf. So what does that tell us?' },
   escape: { todo: 'The room is breaking apart. Use the iron cross to get out!', question: null },
   done: { todo: '', question: null },
 }
@@ -111,7 +111,7 @@ export function testPrime(p) {
 export function strike() {
   if (!state.started || state.beat !== 'pearl' || state.done.pearl) return
   markDone('pearl')
-  stage('Emily struck the turquoise number with her hammer. It shattered into its prime pieces. She picked one up, a white pearl, and it leapt from her hand towards the shelf, then back, then towards the shelf again, unable to decide where it belongs.')
+  stage('Emily struck the turquoise number with her hammer. It shattered into its prime pieces (every number breaks into primes): three glowing white pearls. One by one they flew to the shelf looking for their places, and every one bounced off: there is no room for them. They keep trying.')
 }
 
 export function turnKey() {

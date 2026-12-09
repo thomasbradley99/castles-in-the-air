@@ -15,7 +15,7 @@ export const TARGETS = {
   orange: HAND,
   turquoise: HAND,
   one: HAND.clone().add(new THREE.Vector3(0.85, -0.55, 0.4)),
-  pearl: HAND.clone().lerp(PEARL_PERCH, 0.5),
+  pearl: HAND.clone().add(new THREE.Vector3(0, 0.9, 0.1)),
   key: EXIT.clone().setY(1.4),
 }
 
