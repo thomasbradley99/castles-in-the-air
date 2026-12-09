@@ -9,6 +9,14 @@ let client = null
 const log = (name, args, result) => (console.info('[tool]', name, JSON.stringify(args), '→', result), result)
 let micOn = true
 
+let queue = []
+let queuedAt = 0
+let pump = null
+let streaming = false
+let lastVoiceAt = 0
+let lastUserAt = 0
+const busy = () => streaming || Date.now() - lastVoiceAt < 900 || Date.now() - lastUserAt < 1200
+
 // How loud Euclid is right now, 0..1: drives his jaw and gestures.
 let analyser = null
 const buf = new Uint8Array(512)
@@ -60,8 +68,10 @@ export async function wake({ mic = true } = {}) {
       const text = s.lineId === ev.id ? s.line + ev.content : ev.content
       const cue = ev.cueTag || [...ev.content.matchAll(/\[(\w+)\]/g)].pop()?.[1]
       proof.setEuclid({ line: text.replace(/\[(\w+)\]\s*/g, ''), lineId: ev.id, ...(cue ? { cue, cueAt: Date.now() } : {}) })
+      streaming = !ev.endOfSpeech && !ev.interrupted
       if (ev.endOfSpeech) console.info('[euclid]', text)
     } else if (ev.role === 'user') {
+      lastUserAt = Date.now()
       const s = proof.getState().euclid
       proof.setEuclid({ you: s.youId === ev.id ? s.you + ev.content : ev.content, youId: ev.id })
     }
@@ -73,10 +83,24 @@ export async function wake({ mic = true } = {}) {
     proof.setEuclid({ status: 'closed' })
   })
 
-  proof.onStage(text => {
-    console.info('[stage]', text)
-    client?.sendUserMessage(`[stage] ${text}`)
+  // Stage notes wait until he has finished his sentence (and you yours), so
+  // the game never cuts him off. Several waiting notes go as one.
+  proof.onStage((text, { droppable } = {}) => {
+    if (droppable && busy()) return
+    queue.push(text)
+    queuedAt ||= Date.now()
   })
+  clearInterval(pump)
+  pump = setInterval(() => {
+    if (voiceLevel() > 0.03) lastVoiceAt = Date.now()
+    if (!queue.length || !client) return
+    if (busy() && Date.now() - queuedAt < 12000) return
+    const text = queue.join(' Then: ')
+    queue = []
+    queuedAt = 0
+    console.info('[stage]', text)
+    client.sendUserMessage(`[stage] ${text}`)
+  }, 150)
   await client.streamToVideoElement('euclid-video')
 }
 

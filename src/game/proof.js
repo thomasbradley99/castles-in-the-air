@@ -9,9 +9,9 @@ export const BEATS = ['door', 'shelf', 'one', 'test', 'pearl', 'escape', 'done']
 export const BEAT_INFO = {
   door: { todo: 'Open the door.', question: null },
   shelf: { todo: 'Hold the shelf to spin every prime together.', question: 'What numbers divide the orange number?' },
-  one: { todo: 'Press your little black 1 onto it.', question: 'Could the turquoise number be prime?' },
+  one: { todo: 'Press your little black 1 onto it.', question: 'In our pretend world, could the turquoise number be prime?' },
   test: { todo: 'Tap primes on the shelf to try dividing the turquoise number.', question: 'Will any prime on the shelf ever divide it?' },
-  pearl: { todo: 'Strike the turquoise number with your hammer.', question: 'Is the pearl prime, or not?' },
+  pearl: { todo: 'Strike the turquoise number with your hammer.', question: 'Where does the pearl belong: on the shelf, or not?' },
   escape: { todo: 'The room is breaking apart. Use the iron cross to get out!', question: null },
   done: { todo: '', question: null },
 }
@@ -49,7 +49,7 @@ export const setEuclid = patch => set(s => ({ euclid: { ...s.euclid, ...patch } 
 // Stage directions: what Euclid perceives. Wired to Anam in main.
 let stageSink = () => {}
 export const onStage = fn => { stageSink = fn }
-const stage = text => stageSink(text)
+const stage = (text, opts) => stageSink(text, opts)
 
 export function start() {
   set({ started: true })
@@ -64,7 +64,7 @@ function markDone(beat) {
 export function openDoor() {
   if (!state.started || state.beat !== 'door' || state.done.door) return
   markDone('door')
-  stage('Emily turned the key and opened the door. Inside: a long, ghostly room, and a shelf labelled "Primes (All Of Them)". (The room has already moved on to the shelf step: do not call advance now. Tell her to spin the shelf.)')
+  stage('Emily turned the key and opened the door. Inside: a long, ghostly room, and a shelf labelled "Primes (All Of Them)". (The room has moved on to the shelf step by itself: do not call advance. Now give her the plan of the whole proof in two or three sentences, then ask her to spin the shelf.)')
   // The door has no question: walk straight in.
   setTimeout(() => state.beat === 'door' && goTo('shelf'), 1200)
 }
@@ -111,7 +111,7 @@ export function testPrime(p) {
 export function strike() {
   if (!state.started || state.beat !== 'pearl' || state.done.pearl) return
   markDone('pearl')
-  stage('Emily struck the turquoise number with her hammer. It shattered across the floor. She picked up the smallest piece, a white pearl, and it leapt from her hand towards the shelf, then back, then towards the shelf again, unable to decide where it belongs.')
+  stage('Emily struck the turquoise number with her hammer. It shattered into its prime pieces. She picked one up, a white pearl, and it leapt from her hand towards the shelf, then back, then towards the shelf again, unable to decide where it belongs.')
 }
 
 export function turnKey() {
@@ -125,7 +125,7 @@ let lastPoke = 0
 export function poke() {
   if (!state.started || Date.now() - lastPoke < 8000) return
   lastPoke = Date.now()
-  stage('Emily poked Euclid on the arm to get his attention.')
+  stage('Emily poked Euclid on the arm to get his attention.', { droppable: true })
 }
 
 // ── Euclid's tools ───────────────────────────────────────────────────────
