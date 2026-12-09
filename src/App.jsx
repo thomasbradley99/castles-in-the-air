@@ -4,6 +4,7 @@ import { BEAT_INFO } from './game/proof.js'
 import * as euclid from './euclid/anam.js'
 import Room from './scene/Room.jsx'
 import SkyCastle from './scene/SkyCastle.jsx'
+import { track } from './lib/analytics.js'
 
 const useProof = () => useSyncExternalStore(proof.subscribe, proof.getState)
 const params = new URLSearchParams(location.search)
@@ -125,7 +126,7 @@ function Title() {
         <span>An experiment in a new kind of game</span>
         <span className="lp-foot-right">
           {TIP_URL && (
-            <a className="tip" href={TIP_URL} target="_blank" rel="noopener">
+            <a className="tip" href={TIP_URL} target="_blank" rel="noopener" onClick={() => track('tip_clicked', { from: 'landing' })}>
               ☕ Tip the makers
             </a>
           )}
@@ -413,7 +414,7 @@ function Finale() {
       {TIP_URL && (
         <p className="tip-ask">
           Want the next room built sooner?{' '}
-          <a className="tip" href={TIP_URL} target="_blank" rel="noopener">☕ Tip the makers</a>
+          <a className="tip" href={TIP_URL} target="_blank" rel="noopener" onClick={() => track('tip_clicked', { from: 'finale' })}>☕ Tip the makers</a>
         </p>
       )}
       <p className="soon">Chapter 2 · Beads and Bracelets · coming soon</p>
