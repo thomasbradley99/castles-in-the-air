@@ -183,7 +183,7 @@ function Greeter({ videoId, waveAt }) {
   const [wave, setWave] = useState(false)
   const portrait = useThree(st => st.size.width < st.size.height)
   const from = portrait ? new THREE.Vector3(1.7, 2.6, -8) : new THREE.Vector3(3.6, 0.6, -5)
-  const to = portrait ? new THREE.Vector3(0, -0.35, 0.6) : new THREE.Vector3(0, -0.62, 2.0)
+  const to = portrait ? new THREE.Vector3(0, -0.15, 0.6) : new THREE.Vector3(0, -0.32, 2.0)
   const t0 = useRef(null)
   useFrame(({ clock }) => {
     const t = clock.elapsedTime
@@ -192,7 +192,7 @@ function Greeter({ videoId, waveAt }) {
     const p = ref.current.position
     p.lerpVectors(from, to, k)
     p.y += Math.sin(k * Math.PI) * 0.9 + Math.sin(t * 0.9) * 0.06 * k
-    ref.current.scale.setScalar(0.25 + k * (portrait ? 0.75 : 0.85))
+    ref.current.scale.setScalar(0.22 + k * (portrait ? 0.6 : 0.66))
     ref.current.rotation.y = (1 - k) * -0.5 + Math.sin(t * 0.5) * 0.04
     const since = (performance.now() - waveAt) / 1000
     const w = (k > 0.85 && t - t0.current < 7.5) || since < 3

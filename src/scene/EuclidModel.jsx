@@ -25,7 +25,7 @@ const FACE_H = 0.34
 // The part of the Anam video frame holding his face (brow to beard): x, y
 // (from the bottom), w, h. The Ribera Euclid sits in deep shadow on black,
 // which is what the inside of a hood looks like, so the edges fade to black.
-const CROP = new THREE.Vector4(0.362, 0.38, 0.248, 0.47)
+const CROP = new THREE.Vector4(0.349, 0.355, 0.274, 0.52)
 
 // The inside of the hood darkens towards the face, like real shadow, in an
 // ellipsoid round the face (model units: half-width, half-height, depth).
@@ -62,7 +62,7 @@ const faceFrag = `
     // a touch warmer and softer, to sit in the scene's light
     c = pow(c, vec3(0.95)) * vec3(1.06, 1.0, 0.92);
     float keep = smoothstep(0.0, 0.18, vUv.y);              // beard fades into the neck's shadow
-    keep *= mix(1.0, 0.12, smoothstep(0.6, 0.97, vUv.y));   // under the brim
+    keep *= mix(1.0, 0.08, smoothstep(0.52, 0.92, vUv.y));  // under the brim
     keep *= 0.92 - 0.6 * smoothstep(0.5, 1.0, abs(vUv.x - 0.5) * 2.0); // the hood's sides
     gl_FragColor = vec4(mix(vec3(0.012, 0.009, 0.007), c, keep), smoothstep(0.0, 0.12, vUv.y) * (1.0 - smoothstep(0.88, 1.0, length((vUv - 0.5) * 2.0))));
     #include <colorspace_fragment>
@@ -83,6 +83,7 @@ function shadeHood(material, uniforms) {
         float he = length(hq / uHoodR);
         float faces = dot(normalize(normal), normalize(uHoodView + vViewPosition));
         float inside = (1.0 - smoothstep(0.6, 1.1, he)) * smoothstep(-0.15, 0.35, faces) * smoothstep(-0.55, -0.35, hq.y / uHoodR.y);
+        inside = max(inside, 1.0 - smoothstep(0.55, 0.72, he)); // whatever's left of the sculpted head
         gl_FragColor.rgb *= mix(1.0, 0.05, inside);`)
   }
   m.customProgramCacheKey = () => 'hood-shade'
