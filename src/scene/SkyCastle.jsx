@@ -7,7 +7,7 @@ import * as THREE from 'three'
 import EuclidModel from './EuclidModel.jsx'
 import { Figure } from './Euclid.jsx'
 import Portrait from './Portrait.jsx'
-import { useLook } from '../euclid/look.js'
+import { nextLook, useLook } from '../euclid/look.js'
 
 const STONE = '#ead6a6'
 const STONE_DARK = '#c9ad78'
@@ -190,7 +190,7 @@ function Greeter({ videoId, waveAt }) {
   const size = { original: portrait ? 0.6 : 0.68, sculpted: portrait ? 0.6 : 0.66, painting: portrait ? 0.75 : 0.85 }[look]
   const drop = { original: 0, sculpted: 0, painting: 0.05 }[look]
   const from = portrait ? new THREE.Vector3(1.7, 2.6, -8) : new THREE.Vector3(3.6, 0.6, -5)
-  const to = portrait ? new THREE.Vector3(0, -0.15 - drop, 0.6) : new THREE.Vector3(0, -0.32 - drop, 2.0)
+  const to = portrait ? new THREE.Vector3(0, -0.1 - drop, 0.6) : new THREE.Vector3(0, -0.2 - drop, 2.0)
   const t0 = useRef(null)
   useFrame(({ clock }) => {
     const t = clock.elapsedTime
@@ -206,7 +206,12 @@ function Greeter({ videoId, waveAt }) {
     if (w !== wave) setWave(w)
   })
   return (
-    <group ref={ref}>
+    <group
+      ref={ref}
+      onClick={e => { e.stopPropagation(); nextLook() }}
+      onPointerOver={() => (document.body.style.cursor = 'pointer')}
+      onPointerOut={() => (document.body.style.cursor = '')}
+    >
       {look === 'original' && <Figure videoId={videoId} waving={wave} />}
       {look === 'sculpted' && (
         <Suspense fallback={null}>

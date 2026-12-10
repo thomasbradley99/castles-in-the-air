@@ -5,7 +5,7 @@ import * as euclid from './euclid/anam.js'
 import Room from './scene/Room.jsx'
 import SkyCastle from './scene/SkyCastle.jsx'
 import { track } from './lib/analytics.js'
-import { LOOKS, setLook, useLook } from './euclid/look.js'
+import { LOOKS, lookLabel, nextLook, setLook, useLook } from './euclid/look.js'
 
 const useProof = () => useSyncExternalStore(proof.subscribe, proof.getState)
 const params = new URLSearchParams(location.search)
@@ -177,12 +177,23 @@ function Title() {
   )
 }
 
+// In the game: one button that cycles which Euclid you see.
+function LookToggle() {
+  const look = useLook()
+  return (
+    <button className="look-toggle" onClick={() => { nextLook(); track('euclid_look', { from: 'game' }) }}
+      title="Change how Euclid looks">
+      Euclid: {lookLabel(look)} <span aria-hidden>⟳</span>
+    </button>
+  )
+}
+
 // Choose which Euclid you meet: carries into the game.
 function LookPicker() {
   const look = useLook()
   return (
     <div className="look-pick" role="radiogroup" aria-label="Choose your Euclid">
-      <span className="look-label">Your Euclid</span>
+      <span className="look-label">Your Euclid <em>(or tap him)</em></span>
       {LOOKS.map(l => (
         <button
           key={l.id}
@@ -335,6 +346,7 @@ function Hud({ s }) {
       <Steps beat={s.beat} />
       <ActionCard s={s} />
       <TalkBar />
+      <LookToggle />
       {s.beat === 'done' && <Finale />}
     </>
   )

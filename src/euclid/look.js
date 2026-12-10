@@ -32,3 +32,10 @@ export function setLook(id) {
 
 export const useLook = () =>
   useSyncExternalStore(f => (subs.add(f), () => subs.delete(f)), () => look)
+
+// Tap Euclid (or the in-game switch) to cycle through the looks.
+export function nextLook() {
+  const i = LOOKS.findIndex(l => l.id === look)
+  setLook(LOOKS[(i + 1) % LOOKS.length].id)
+}
+export const lookLabel = id => LOOKS.find(l => l.id === id)?.label

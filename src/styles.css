@@ -312,6 +312,10 @@ a.cta-btn { text-decoration: none; }
 .look-pick button:hover { border-color: rgba(240, 232, 214, 0.6); }
 .look-pick button.on { background: #f0dfa4; color: #1a1f3a; border-color: #f0dfa4; }
 @media (max-width: 640px) { .look-pick .look-label { display: none; } .look-pick button { padding: 5px 7px; font-size: 10px; } }
+.look-pick .look-label em { font-style: normal; opacity: 0.6; }
+.look-toggle { position: fixed; top: 14px; right: 14px; z-index: 30; font-family: 'IBM Plex Mono', monospace; font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: #f0e8d6; background: rgba(20, 22, 40, 0.7); border: 1px solid rgba(240, 232, 214, 0.3); border-radius: 3px; padding: 7px 10px; cursor: pointer; }
+.look-toggle:hover { border-color: rgba(240, 232, 214, 0.7); }
+@media (max-width: 640px) { .look-toggle { top: auto; bottom: 74px; right: 10px; font-size: 10px; padding: 6px 8px; } }
 
 .tip-thanks { position: fixed; z-index: 50; top: 22px; left: 50%; transform: translateX(-50%); max-width: min(520px, 90vw); text-align: center;
   background: #f3dc9c; color: #15101d; font-family: var(--serif); font-size: 1.15rem; padding: .8rem 1.3rem; border-radius: 8px;
