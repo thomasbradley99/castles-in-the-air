@@ -14,15 +14,18 @@ useGLTF.preload(URL)
 // The model is 1.9 tall, centred on the origin; our scenes put feet at y = 0.
 const LIFT = 0.949
 
+// Dev: ?closeup=8 frames his head at that field of view, for tuning the face.
+const CLOSEUP = +new URLSearchParams(location.search).get('closeup') || 0
+
 // Where his face sits, in model space: just behind where the sculpted face
 // was (see tools/build-euclid.mjs FACE), so the hood's rim overlaps its edge.
-const FACE_CENTRE = new THREE.Vector3(0, 0.7, 0.15)
-const FACE_H = 0.27
+const FACE_CENTRE = new THREE.Vector3(0, 0.712, 0.11)
+const FACE_H = 0.34
 
 // The part of the Anam video frame holding his face (brow to beard): x, y
 // (from the bottom), w, h. The Ribera Euclid sits in deep shadow on black,
 // which is what the inside of a hood looks like, so the edges fade to black.
-const CROP = new THREE.Vector4(0.395, 0.29, 0.235, 0.56)
+const CROP = new THREE.Vector4(0.362, 0.38, 0.248, 0.47)
 
 // The inside of the hood darkens towards the face, like real shadow, in an
 // ellipsoid round the face (model units: half-width, half-height, depth).
@@ -44,7 +47,7 @@ function faceGeometry(w, h) {
   const pos = g.attributes.position
   for (let i = 0; i < pos.count; i++) {
     const x = pos.getX(i) / (w / 2), y = pos.getY(i) / (h / 2)
-    pos.setZ(i, -0.04 * x * x - 0.015 * y * y)
+    pos.setZ(i, -0.06 * x * x - 0.02 * y * y)
   }
   g.computeVertexNormals()
   return g
@@ -58,11 +61,10 @@ const faceFrag = `
     vec3 c = mix(texture2D(still, st), texture2D(map, st), live).rgb;
     // a touch warmer and softer, to sit in the scene's light
     c = pow(c, vec3(0.95)) * vec3(1.06, 1.0, 0.92);
-    vec2 p = (vUv - 0.5) * 2.0;
-    float d = length(p);
-    float keep = 1.0 - smoothstep(0.5, 0.96, d);
-    keep *= mix(1.0, 0.35, smoothstep(0.6, 1.0, vUv.y)); // under the brim
-    gl_FragColor = vec4(mix(vec3(0.012, 0.009, 0.007), c, keep), 1.0 - smoothstep(0.82, 1.0, d));
+    float keep = smoothstep(0.0, 0.18, vUv.y);              // beard fades into the neck's shadow
+    keep *= mix(1.0, 0.12, smoothstep(0.6, 0.97, vUv.y));   // under the brim
+    keep *= 0.92 - 0.6 * smoothstep(0.5, 1.0, abs(vUv.x - 0.5) * 2.0); // the hood's sides
+    gl_FragColor = vec4(mix(vec3(0.012, 0.009, 0.007), c, keep), smoothstep(0.0, 0.12, vUv.y) * (1.0 - smoothstep(0.88, 1.0, length((vUv - 0.5) * 2.0))));
     #include <colorspace_fragment>
   }`
 
@@ -80,7 +82,7 @@ function shadeHood(material, uniforms) {
         vec3 hq = (uHoodInv * vec4(vHoodW, 1.0)).xyz;
         float he = length(hq / uHoodR);
         float faces = dot(normalize(normal), normalize(uHoodView + vViewPosition));
-        float inside = (1.0 - smoothstep(0.6, 1.1, he)) * smoothstep(-0.15, 0.35, faces);
+        float inside = (1.0 - smoothstep(0.6, 1.1, he)) * smoothstep(-0.15, 0.35, faces) * smoothstep(-0.55, -0.35, hq.y / uHoodR.y);
         gl_FragColor.rgb *= mix(1.0, 0.05, inside);`)
   }
   m.customProgramCacheKey = () => 'hood-shade'
@@ -107,7 +109,6 @@ function useFace(videoId) {
       fragmentShader: faceFrag,
       toneMapped: false,
       transparent: true,
-      depthWrite: false,
     })
     return { mat, tex, still, aspect, video: v }
   }, [videoId])
@@ -188,6 +189,10 @@ export default function EuclidModel({ videoId, action = 'idle', height = 2.1, on
       sh.uniforms.uHoodInv.value.compose(tq.p, tq.q, tq.one).invert()
       sh.uniforms.uHoodR.value.copy(SHADE_R).multiply(tq.s)
       sh.uniforms.uHoodView.value.copy(tq.p).applyMatrix4(camera.matrixWorldInverse)
+    }
+    if (CLOSEUP && sh.plane) {
+      camera.lookAt(sh.plane.getWorldPosition(tq.p))
+      if (camera.fov !== CLOSEUP) { camera.fov = CLOSEUP; camera.updateProjectionMatrix() }
     }
     if (!face) return
     const v = face.video
