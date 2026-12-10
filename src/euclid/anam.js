@@ -94,8 +94,20 @@ export async function wake({ mic = true } = {}) {
 
   // Stage notes wait until he has finished his sentence (and you yours), so
   // the game never cuts him off. Several waiting notes go as one.
-  proof.onStage((text, { droppable } = {}) => {
+  proof.onStage((text, { droppable, urgent } = {}) => {
     if (droppable && busy()) return
+    // Something the player just did: cut him off and react to it now, so he
+    // never lags behind the game.
+    if (urgent && client) {
+      if (streaming) client.interruptPersona()
+      streaming = false
+      const all = [...queue, text].join(' Then: ')
+      queue = []
+      queuedAt = 0
+      console.info('[stage!]', all)
+      client.sendUserMessage(`[stage] ${all}`)
+      return
+    }
     queue.push(text)
     queuedAt ||= Date.now()
   })
@@ -116,6 +128,8 @@ export async function wake({ mic = true } = {}) {
 export function say(text) {
   if (!client || !text.trim()) return
   proof.setEuclid({ you: text, youId: null })
+  if (streaming) client.interruptPersona()
+  streaming = false
   client.sendUserMessage(text)
 }
 

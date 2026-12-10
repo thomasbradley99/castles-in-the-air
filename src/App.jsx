@@ -341,21 +341,35 @@ function Reviews({ data, setData }) {
 }
 
 function Hud({ s }) {
+  const [finale, setFinale] = useState(false)
+  useEffect(() => {
+    if (s.beat !== 'done') return setFinale(false)
+    const t = setTimeout(() => setFinale(true), 14000)
+    return () => clearTimeout(t)
+  }, [s.beat])
   return (
     <>
-      <EuclidWindow e={s.euclid} />
+      <EuclidWindow e={s.euclid} quiet={finale} />
       <Steps beat={s.beat} />
       <ActionCard s={s} />
-      <TalkBar />
+      {!finale && <TalkBar />}
       <LookToggle />
-      {s.beat === 'done' && <Finale />}
+      {finale && <Finale onClose={() => setFinale(false)} />}
     </>
   )
 }
 
+// Subtitles show only the end of what he's saying: the last sentence or two.
+function tail(text, max = 190) {
+  if (text.length <= max) return text
+  const cut = text.slice(-max)
+  const m = cut.match(/[.!?…]["”’)]?\s+(?=\S)/)
+  return m ? cut.slice(m.index + m[0].length) : '…' + cut.slice(cut.indexOf(' ') + 1)
+}
+
 // Anam still streams his voice through a video element; we only listen.
 // The Euclid you see is the 3D one in the room.
-function EuclidWindow({ e }) {
+function EuclidWindow({ e, quiet }) {
   return (
     <>
       <video id="euclid-video" className="voice-only" autoPlay playsInline />
@@ -364,7 +378,10 @@ function EuclidWindow({ e }) {
           {e.status === 'waking' ? 'Euclid is coming…' : e.status === 'error' ? `Euclid could not come: ${e.line}` : e.status === 'closed' ? 'Euclid has gone.' : ''}
         </div>
       )}
-      {e.you && <p className="you">You: {e.you}</p>}
+      {!quiet && <div className="subs">
+        {e.status === 'live' && e.line && <p className="said"><span>Euclid</span>{tail(e.line)}</p>}
+        {e.you && <p className="you">You: {tail(e.you, 120)}</p>}
+      </div>}
     </>
   )
 }
@@ -479,13 +496,7 @@ function TalkBar() {
   )
 }
 
-function Finale() {
-  const [show, setShow] = useState(false)
-  useEffect(() => {
-    const t = setTimeout(() => setShow(true), 14000)
-    return () => clearTimeout(t)
-  }, [])
-  if (!show) return null
+function Finale({ onClose }) {
   return (
     <div className="finale">
       <h2>Q.E.D.</h2>
@@ -499,7 +510,7 @@ function Finale() {
         </p>
       )}
       <p className="soon">Chapter 2 · Beads and Bracelets · coming soon</p>
-      <button className="stay" onClick={() => setShow(false)}>Stay and talk to Euclid</button>
+      <button className="stay" onClick={onClose}>Stay and talk to Euclid</button>
     </div>
   )
 }

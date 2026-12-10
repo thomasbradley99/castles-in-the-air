@@ -5,7 +5,8 @@
 
 import { useEffect, useMemo, useRef, useSyncExternalStore } from 'react'
 import { useFrame } from '@react-three/fiber'
-import { Html, Sparkles } from '@react-three/drei'
+import { Html } from '@react-three/drei'
+import { Dust } from './Gems.jsx'
 import * as THREE from 'three'
 import * as proof from '../game/proof.js'
 import { voiceLevel } from '../euclid/anam.js'
@@ -425,8 +426,8 @@ export default function Euclid() {
 
         <Arm side={1} armRef={armR} handRef={handR} />
         <Arm side={-1} armRef={armL} handRef={handL} />
-        <group ref={sparkR} position={[0.25, 2.0, 0]}><Sparkles count={24} scale={0.5} size={4} speed={2} color="#ffd98a" /></group>
-        <group ref={sparkL} position={[-0.25, 2.0, 0]}><Sparkles count={24} scale={0.5} size={4} speed={2} color="#ffd98a" /></group>
+        <group ref={sparkR} position={[0.25, 2.0, 0]}><Dust count={24} scale={0.5} size={4} speed={2} color="#ffd98a" /></group>
+        <group ref={sparkL} position={[-0.25, 2.0, 0]}><Dust count={24} scale={0.5} size={4} speed={2} color="#ffd98a" /></group>
 
         {/* neck */}
         <mesh position={[0, 1.53, 0]}>

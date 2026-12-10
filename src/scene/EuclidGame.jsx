@@ -6,7 +6,7 @@
 
 import { Suspense, useRef, useState, useSyncExternalStore } from 'react'
 import { useFrame } from '@react-three/fiber'
-import { Html, Sparkles } from '@react-three/drei'
+import { Dust } from './Gems.jsx'
 import * as THREE from 'three'
 import * as proof from '../game/proof.js'
 import { voiceLevel } from '../euclid/anam.js'
@@ -123,13 +123,8 @@ export default function EuclidGame({ look = 'sculpted' }) {
           </Suspense>
         )}
         <group ref={spark} position={[0, 2.1, 0.1]} visible={false}>
-          <Sparkles count={40} scale={[0.9, 0.5, 0.5]} size={4} speed={2} color="#ffd98a" />
+          <Dust count={40} scale={[0.9, 0.5, 0.5]} size={4} speed={2} color="#ffd98a" />
         </group>
-        {s.started && s.euclid.line && s.euclid.status === 'live' && (
-          <Html position={[0, 2.35, 0]} center zIndexRange={[20, 0]}>
-            <div className="bubble"><div className="bubble-text">{s.euclid.line}</div></div>
-          </Html>
-        )}
       </group>
     </group>
   )

@@ -4,7 +4,7 @@ import * as THREE from 'three'
 export const HAND = new THREE.Vector3(0.35, 1.35, -3.6)
 export const SHELF_X = -2.55
 export const SHELF_Y = 1.12
-export const shelfPos = i => new THREE.Vector3(SHELF_X, SHELF_Y, -2.2 - i * 0.92)
+export const shelfPos = i => new THREE.Vector3(SHELF_X, SHELF_Y, -2.85 - i * 0.92)
 export const PEARL_PERCH = shelfPos(4).add(new THREE.Vector3(0.15, 0.25, 0))
 export const EXIT = new THREE.Vector3(0.8, 0, -9)
 
@@ -14,7 +14,7 @@ export const TARGETS = {
   shelf: shelfPos(3),
   orange: HAND,
   turquoise: HAND,
-  one: HAND.clone().add(new THREE.Vector3(0.85, -0.55, 0.4)),
+  one: HAND.clone().add(new THREE.Vector3(-0.95, -0.45, 0.55)),
   pearl: HAND.clone().add(new THREE.Vector3(0, 0.9, 0.1)),
   key: EXIT.clone().setY(1.4),
 }
@@ -22,10 +22,10 @@ export const TARGETS = {
 // Where Euclid stands at each beat.
 export const MARKS = {
   door: new THREE.Vector3(-1.55, 0, 1.3),
-  shelf: new THREE.Vector3(1.55, 0, -3.15),
-  one: new THREE.Vector3(1.55, 0, -3.15),
-  test: new THREE.Vector3(1.55, 0, -3.15),
-  pearl: new THREE.Vector3(1.55, 0, -3.15),
+  shelf: new THREE.Vector3(1.9, 0, -3.0),
+  one: new THREE.Vector3(1.9, 0, -3.0),
+  test: new THREE.Vector3(1.9, 0, -3.0),
+  pearl: new THREE.Vector3(1.9, 0, -3.0),
   escape: new THREE.Vector3(1.9, 0, -7.6),
   done: new THREE.Vector3(1.05, 0, -2.3),
 }

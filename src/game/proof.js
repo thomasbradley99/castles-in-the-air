@@ -34,6 +34,7 @@ const initial = () => ({
   highlight: null,
   demo: null,
   flashAt: 0,
+  struckAt: 0,
   euclid: { status: 'off', line: '', lineId: null, you: '' },
 })
 
@@ -65,7 +66,7 @@ function markDone(beat) {
 export function openDoor() {
   if (!state.started || state.beat !== 'door' || state.done.door) return
   markDone('door')
-  stage('Emily turned the key and opened the door. Inside: a long, ghostly room, and a shelf labelled "Primes (All Of Them)". (The room has moved on to the shelf step by itself: do not call advance. Now give her the plan of the whole proof in two or three sentences, then ask her to spin the shelf.)')
+  stage('Emily turned the key and opened the door. Inside: a long, ghostly room, and a shelf labelled "Primes (All Of Them)". (The room has moved on to the shelf step by itself: do not call advance. Now give her the plan of the whole proof in two or three sentences, then ask her to spin the shelf.)', { urgent: true })
   // The door has no question: walk straight in.
   setTimeout(() => state.beat === 'door' && goTo('shelf'), 1200)
 }
@@ -86,7 +87,7 @@ export function holdShelf(on) {
       clearInterval(spinTimer)
       set({ holding: false })
       markDone('shelf')
-      stage('Emily spun every prime on the shelf together, faster and faster, until they blurred. Now a huge, heavy, dazzling orange number sits in her hand.')
+      stage('Emily spun every prime on the shelf together, faster and faster, until they blurred. Now a huge, heavy, dazzling orange number sits in her hand.', { urgent: true })
     }
   }, 30)
 }
@@ -94,7 +95,7 @@ export function holdShelf(on) {
 export function pressOne() {
   if (!state.started || state.beat !== 'one' || state.done.one) return
   markDone('one')
-  stage('Emily pressed her little black 1 onto the orange number. They snapped together into a slightly lumpy turquoise number, exactly one bigger. Now a ghost of it keeps flying to the shelf to look for its own place among the primes, gliding along the whole row and finding none, with the words: "Is it prime? Then it must be on the shelf… but it is bigger than every prime there. So in here, it is NOT prime."')
+  stage('Emily pressed her little black 1 onto the orange number. They snapped together into a slightly lumpy turquoise number, exactly one bigger. Now a ghost of it keeps flying to the shelf to look for its own place among the primes, gliding along the whole row and finding none, with the words: "Is it prime? Then it must be on the shelf… but it is bigger than every prime there. So… could it be prime?" The caption asks; it never gives the answer, so let her work it out.', { urgent: true })
 }
 
 export function testPrime(p) {
@@ -112,13 +113,14 @@ export function testPrime(p) {
 export function strike() {
   if (!state.started || state.beat !== 'pearl' || state.done.pearl) return
   markDone('pearl')
-  stage('Emily struck the turquoise number with her hammer. It shattered into fragments across the floor, and she picked out the smallest one, a gleaming white pearl: its smallest divisor. Now the pearl will not stay still: it flies towards the shelf ("smallest piece: it MUST be prime!") and darts back to her hand ("no prime divides it: it CAN\'T be prime!"), back and forth, like a drunken fly that cannot decide where to land.')
+  set({ struckAt: Date.now() })
+  stage('Emily struck the turquoise number with her hammer. It shattered into fragments across the floor, and she picked out the smallest one, a gleaming white pearl: its smallest divisor. Now the pearl will not stay still: it flies towards the shelf ("smallest piece: it MUST be prime!") and darts back to her hand ("no prime divides it: it CAN\'T be prime!"), back and forth, like a drunken fly that cannot decide where to land.', { urgent: true })
 }
 
 export function turnKey() {
   if (!state.started || state.beat !== 'escape' || state.done.escape) return
   markDone('escape')
-  stage('Emily turned the black iron cross in the far door and stepped through into a small sunlit room. On a velvet cushion lies a gold medallion engraved: There are infinitely many prime numbers.')
+  stage('Emily turned the black iron cross in the far door and stepped through into a small sunlit room. On a velvet cushion lies a gold medallion engraved: There are infinitely many prime numbers.', { urgent: true })
   set({ flashAt: Date.now() })
   setTimeout(() => goTo('done'), 1000)
 }
