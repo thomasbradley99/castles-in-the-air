@@ -50,6 +50,29 @@ def transcribe(path, tmp):
     return [(w.start, w.end, w.word.strip()) for s in segs for w in s.words if w.word.strip()]
 
 
+def fix_words(words, rules):
+    """Replace misheard words: 'a b=c d' swaps the run of words a b for c d,
+    spreading the new words over the old ones' time."""
+    norm = lambda t: "".join(ch for ch in t.lower() if ch.isalnum() or ch == "'")
+    for rule in [r for r in rules.split(";") if "=" in r]:
+        old, new = rule.split("=", 1)
+        old_w, new_w = [norm(x) for x in old.split()], new.split()
+        i = 0
+        while i <= len(words) - len(old_w):
+            if [norm(w[2]) for w in words[i:i + len(old_w)]] == old_w:
+                s0, e0 = words[i][0], words[i + len(old_w) - 1][1]
+                tail = words[i + len(old_w) - 1][2][-1:] if words[i + len(old_w) - 1][2][-1:] in ".,?!" else ""
+                step = (e0 - s0) / len(new_w)
+                rep = [(s0 + k * step, s0 + (k + 1) * step, t) for k, t in enumerate(new_w)]
+                if tail and not rep[-1][2].endswith(tail):
+                    rep[-1] = (rep[-1][0], rep[-1][1], rep[-1][2] + tail)
+                words[i:i + len(old_w)] = rep
+                i += len(new_w)
+            else:
+                i += 1
+    return words
+
+
 def keep_ranges(words, start, end, cuts, gap, tighten):
     """The spans of the original to keep, in order."""
     spans = [(start, end)]
@@ -144,10 +167,11 @@ Style: Site,Arial,{int(size * 0.75)},&H0080D0F0,&H00FFFFFF,&H00101010,&H00000000
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
 """
     lines = []
-    for g in groups:
+    for gi, g in enumerate(groups):
         g_end = g[-1][1]
+        limit = groups[gi + 1][0][0] if gi + 1 < len(groups) else total
         for i, (s, e, _) in enumerate(g):
-            nxt = g[i + 1][0] if i + 1 < len(g) else g_end + 0.25
+            nxt = g[i + 1][0] if i + 1 < len(g) else min(g_end + 0.25, limit)
             text = " ".join(("{\\c&H4FC8F0&}" + esc(x[2]) + "{\\c&HFFFFFF&}") if j == i else esc(x[2]) for j, x in enumerate(g))
             lines.append(f"Dialogue: 0,{ass_time(s)},{ass_time(nxt)},Cap,,0,0,0,,{text.upper()}")
     a, b = total, total + END_CARD
@@ -166,6 +190,7 @@ def main():
     ap.add_argument("--gap", type=float, default=1.2, help="silences longer than this are shortened")
     ap.add_argument("--no-tighten", action="store_true")
     ap.add_argument("--out", default=None)
+    ap.add_argument("--fix", default="", help="caption corrections: 'write it=Reddit;UED=Q.E.D.'")
     a = ap.parse_args()
 
     dur, w, h = probe(a.src)
@@ -180,6 +205,7 @@ def main():
         with open(base + "-transcript.txt", "w") as f:
             f.write("\n".join(f"{s:7.2f} {e:7.2f}  {t}" for s, e, t in words))
 
+        words = fix_words(words, a.fix)
         spans = keep_ranges(words, a.start, end, cuts, a.gap, not a.no_tighten)
         total = sum(e - s for s, e in spans)
         kept = []
