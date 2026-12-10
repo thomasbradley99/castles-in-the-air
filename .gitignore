@@ -6,3 +6,8 @@ dist
 .data
 .env*.local
 .env*
+
+# raw Hyper3D exports (rebuild euclid.glb with tools/build-euclid.mjs)
+public/models/euclid-a.glb
+public/models/euclid-b.glb
+public/models/euclid-rig.glb
