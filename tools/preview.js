@@ -26,6 +26,16 @@ loader.load(q.get('m'), g => {
   const dist = size.y * 1.9
   cam.position.set(Math.sin(a) * dist, size.y * 0.05, Math.cos(a) * dist)
   cam.lookAt(0, 0, 0)
+  if (q.has('portrait')) {
+    // Head and shoulders, 1152 square, as an Anam avatar source image.
+    r.setPixelRatio(1); r.setSize(1152, 1152); cam.aspect = 1; cam.fov = 30; cam.updateProjectionMatrix()
+    const fy = +(q.get('fy') || 0.66), h = +(q.get('h') || 0.62)
+    cam.position.set(0, fy, h / 2 / Math.tan(15 * Math.PI / 180)); cam.lookAt(0, fy - 0.02, 0)
+    const fill = new THREE.DirectionalLight('#fff1dc', +(q.get('fill') || 1.1)); fill.position.set(0.6, 1.2, 3); scene.add(fill)
+    scene.background = new THREE.Color(q.get('bg') || '#2a2622')
+    r.render(scene, cam)
+    r.domElement.toBlob(b => fetch('http://localhost:5199', { method: 'POST', body: b }).then(() => (window.saved = true)), 'image/png')
+  }
   if (q.get('zoom')) { cam.position.multiplyScalar(0.35); cam.position.y = size.y * 0.38; cam.lookAt(0, size.y * 0.38, 0) }
   let tris = 0
   m.traverse(o => { if (o.isMesh) tris += o.geometry.index ? o.geometry.index.count / 3 : o.geometry.attributes.position.count / 3 })

@@ -14,12 +14,19 @@ useGLTF.preload(URL)
 // The model is 1.9 tall, centred on the origin; our scenes put feet at y = 0.
 const LIFT = 0.949
 
-// Where his face was, in model space (see tools/build-euclid.mjs FACE).
-const FACE_CENTRE = new THREE.Vector3(0, 0.705, 0.165)
-const FACE_H = 0.29
+// Where his face sits, in model space: just behind where the sculpted face
+// was (see tools/build-euclid.mjs FACE), so the hood's rim overlaps its edge.
+const FACE_CENTRE = new THREE.Vector3(0, 0.7, 0.15)
+const FACE_H = 0.27
 
-// The part of the Anam video frame holding his face: x, y (from bottom), w, h.
-const CROP = new THREE.Vector4(0.35, 0.22, 0.33, 0.7)
+// The part of the Anam video frame holding his face (brow to beard): x, y
+// (from the bottom), w, h. The Ribera Euclid sits in deep shadow on black,
+// which is what the inside of a hood looks like, so the edges fade to black.
+const CROP = new THREE.Vector4(0.395, 0.29, 0.235, 0.56)
+
+// The inside of the hood darkens towards the face, like real shadow, in an
+// ellipsoid round the face (model units: half-width, half-height, depth).
+const SHADE_R = new THREE.Vector3(0.24, 0.32, 0.24)
 
 export const CLIPS = {
   idle: 'human_000093',
@@ -31,19 +38,54 @@ export const CLIPS = {
   conjure: 'human_000000',
 }
 
+// A gently curved card, so he isn't flat from the side.
+function faceGeometry(w, h) {
+  const g = new THREE.PlaneGeometry(w, h, 20, 20)
+  const pos = g.attributes.position
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i) / (w / 2), y = pos.getY(i) / (h / 2)
+    pos.setZ(i, -0.04 * x * x - 0.015 * y * y)
+  }
+  g.computeVertexNormals()
+  return g
+}
+
 const faceVert = `varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`
 const faceFrag = `
   uniform sampler2D map; uniform sampler2D still; uniform float live; uniform vec4 crop; varying vec2 vUv;
   void main() {
     vec2 st = crop.xy + vUv * crop.zw;
-    vec4 c = mix(texture2D(still, st), texture2D(map, st), live);
+    vec3 c = mix(texture2D(still, st), texture2D(map, st), live).rgb;
+    // a touch warmer and softer, to sit in the scene's light
+    c = pow(c, vec3(0.95)) * vec3(1.06, 1.0, 0.92);
     vec2 p = (vUv - 0.5) * 2.0;
-    float d = length(p * vec2(1.0, 0.9));
-    float a = 1.0 - smoothstep(0.7, 1.0, d);
-    float brow = mix(1.0, 0.45, smoothstep(0.55, 0.9, vUv.y));
-    gl_FragColor = vec4(c.rgb * brow * mix(1.0, 0.25, smoothstep(0.45, 1.0, d)), a);
+    float d = length(p);
+    float keep = 1.0 - smoothstep(0.5, 0.96, d);
+    keep *= mix(1.0, 0.35, smoothstep(0.6, 1.0, vUv.y)); // under the brim
+    gl_FragColor = vec4(mix(vec3(0.012, 0.009, 0.007), c, keep), 1.0 - smoothstep(0.82, 1.0, d));
     #include <colorspace_fragment>
   }`
+
+// Darken the hood's inside round the face (a cheap, convincing occlusion).
+function shadeHood(material, uniforms) {
+  const m = material.clone()
+  m.onBeforeCompile = sh => {
+    Object.assign(sh.uniforms, uniforms)
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vHoodW;')
+      .replace('#include <skinning_vertex>', '#include <skinning_vertex>\nvHoodW = (modelMatrix * vec4(transformed, 1.0)).xyz;')
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vHoodW; uniform mat4 uHoodInv; uniform vec3 uHoodR; uniform vec3 uHoodView;')
+      .replace('#include <dithering_fragment>', `#include <dithering_fragment>
+        vec3 hq = (uHoodInv * vec4(vHoodW, 1.0)).xyz;
+        float he = length(hq / uHoodR);
+        float faces = dot(normalize(normal), normalize(uHoodView + vViewPosition));
+        float inside = (1.0 - smoothstep(0.6, 1.1, he)) * smoothstep(-0.15, 0.35, faces);
+        gl_FragColor.rgb *= mix(1.0, 0.05, inside);`)
+  }
+  m.customProgramCacheKey = () => 'hood-shade'
+  return m
+}
 
 // Before the live video has frames (the game, until Anam connects), show a
 // still of him from the same kind of frame, then fade to the live face.
@@ -63,8 +105,9 @@ function useFace(videoId) {
       uniforms: { map: { value: tex }, still: { value: still }, live: { value: 0 }, crop: { value: CROP } },
       vertexShader: faceVert,
       fragmentShader: faceFrag,
-      transparent: true,
       toneMapped: false,
+      transparent: true,
+      depthWrite: false,
     })
     return { mat, tex, still, aspect, video: v }
   }, [videoId])
@@ -77,6 +120,7 @@ export default function EuclidModel({ videoId, action = 'idle', height = 2.1, on
   const group = useRef()
   const { actions } = useAnimations(animations, group)
   const face = useFace(videoId)
+  const shade = useRef({ plane: null, uniforms: { uHoodInv: { value: new THREE.Matrix4() }, uHoodR: { value: new THREE.Vector3() }, uHoodView: { value: new THREE.Vector3() } } })
 
   // Pin the face (and a dark hollow behind it) to the head bone, at the spot
   // the sculpted face was in the bind pose.
@@ -104,14 +148,13 @@ export default function EuclidModel({ videoId, action = 'idle', height = 2.1, on
     hollow.scale.set(1.05, 1.5, 0.55)
     hollow.quaternion.copy(facing)
     hollow.position.copy(at).add(new THREE.Vector3(0, 0, -0.075).applyQuaternion(facing))
-    const plane = new THREE.Mesh(
-      new THREE.PlaneGeometry(FACE_H * face.aspect, FACE_H),
-      face.mat,
-    )
+    const plane = new THREE.Mesh(faceGeometry(FACE_H * face.aspect, FACE_H), face.mat)
     plane.quaternion.copy(facing)
     plane.position.copy(at)
     plane.renderOrder = 2
     head.add(hollow, plane)
+    shade.current.plane = plane
+    body.traverse(o => { if (o.isSkinnedMesh) o.material = shadeHood(o.material, shade.current.uniforms) })
     onReady?.()
     return () => {
       head.remove(hollow, plane)
@@ -129,11 +172,23 @@ export default function EuclidModel({ videoId, action = 'idle', height = 2.1, on
     const once = action === 'greet' || action === 'salute'
     next.setLoop(once ? THREE.LoopOnce : THREE.LoopRepeat, once ? 1 : Infinity)
     next.clampWhenFinished = once
+    next.timeScale = action === 'walk' ? 1 : 0.8
     next.reset().fadeIn(0.45).play()
     return () => next.fadeOut(0.45)
   }, [action, actions])
 
-  useFrame((_, dt) => {
+  const tq = useMemo(() => ({ p: new THREE.Vector3(), q: new THREE.Quaternion(), s: new THREE.Vector3(), one: new THREE.Vector3(1, 1, 1) }), [])
+  useFrame(({ camera }, dt) => {
+    const sh = shade.current
+    if (sh.plane) {
+      // The shade's frame: the face's position and facing, without scale.
+      sh.plane.matrixWorld.decompose(tq.p, tq.q, tq.s)
+      group.current.getWorldScale(tq.s)
+      tq.p.add(new THREE.Vector3(0, 0, -0.05 * tq.s.y).applyQuaternion(tq.q))
+      sh.uniforms.uHoodInv.value.compose(tq.p, tq.q, tq.one).invert()
+      sh.uniforms.uHoodR.value.copy(SHADE_R).multiply(tq.s)
+      sh.uniforms.uHoodView.value.copy(tq.p).applyMatrix4(camera.matrixWorldInverse)
+    }
     if (!face) return
     const v = face.video
     const has = v.readyState >= 2 && v.videoWidth > 0 && !v.paused ? 1 : 0
@@ -142,7 +197,7 @@ export default function EuclidModel({ videoId, action = 'idle', height = 2.1, on
   })
 
   return (
-    <group ref={group} scale={height / 1.9} position={[0, LIFT * (height / 1.9), 0]}>
+    <group ref={group} scale={[height / 1.9 * 0.9, height / 1.9, height / 1.9 * 0.94]} position={[0, LIFT * (height / 1.9), 0]}>
       <primitive object={body} />
     </group>
   )
