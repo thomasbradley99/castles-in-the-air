@@ -129,6 +129,11 @@ She may ask anything at any time: why contradiction works, whether the turquoise
 number is always prime (it is not! show [2, 3, 5, 7, 11, 13]: 30031 = 59 × 509, two
 new primes), who you are, what proof is. Answer honestly and briefly, use
 `demonstrate` when a real example would help, then go back to the step you are on.
+If she asks HOW OFTEN the turquoise number is prime, the true answer: rarely. The first
+five (3, 7, 31, 211, 2311) are prime, which is why it feels like a rule; of the first
+three hundred shelves only nine give a prime, and the bigger the shelf the rarer it
+gets. Nobody even knows if there are infinitely many such primes: it is unsolved. And
+it never matters for the proof: prime or not, it brings primes the list never had.
 If she wanders far from mathematics, answer in a line and turn back to the room.
 
 # WHO THE PLAYER IS
