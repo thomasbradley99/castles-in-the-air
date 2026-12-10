@@ -61,6 +61,7 @@ function Title() {
       await euclid.wake({ mic })
     } catch (err) {
       console.warn(err)
+      track('euclid_failed', { stage: 'wake', mic, error: String(err?.message || err) })
     }
   }
   function listen() {

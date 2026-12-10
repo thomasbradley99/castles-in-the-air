@@ -4,6 +4,7 @@
 
 import { createClient, AnamEvent } from '@anam-ai/js-sdk'
 import * as proof from '../game/proof.js'
+import { track } from '../lib/analytics.js'
 
 let client = null
 const log = (name, args, result) => (console.info('[tool]', name, JSON.stringify(args), '→', result), result)
@@ -42,6 +43,7 @@ export async function wake({ mic = true } = {}) {
   const r = await fetch('/api/anam-token', { method: 'POST' })
   const body = await r.json().catch(() => ({}))
   if (!r.ok) {
+    track('euclid_failed', { stage: 'token', status: r.status, error: body.error })
     proof.setEuclid({ status: 'error', line: body.error || `Token ${r.status}` })
     throw new Error(body.error || `Token ${r.status}`)
   }
@@ -77,10 +79,17 @@ export async function wake({ mic = true } = {}) {
     }
   })
   client.addListener(AnamEvent.AUDIO_STREAM_STARTED, listenTo)
-  client.addListener(AnamEvent.VIDEO_PLAY_STARTED, () => proof.setEuclid({ status: 'live' }))
-  client.addListener(AnamEvent.CONNECTION_CLOSED, () => {
+  client.addListener(AnamEvent.VIDEO_PLAY_STARTED, () => {
+    track('euclid_live', { mic })
+    proof.setEuclid({ status: 'live' })
+  })
+  client.addListener(AnamEvent.CONNECTION_CLOSED, (reason, details) => {
     client = null
-    proof.setEuclid({ status: 'closed' })
+    const wasLive = proof.getState().euclid.status === 'live'
+    track(reason === 'CONNECTION_CLOSED_CODE_NORMAL' ? 'euclid_closed' : 'euclid_failed',
+      { stage: wasLive ? 'live' : 'connecting', reason, details, mic })
+    const why = closedReason(reason)
+    proof.setEuclid(why ? { status: 'error', line: why } : { status: 'closed' })
   })
 
   // Stage notes wait until he has finished his sentence (and you yours), so
@@ -123,4 +132,17 @@ export async function sleep() {
   const c = client
   client = null
   await c?.stopStreaming().catch(() => {})
+}
+
+// What to tell the player when he can't come, in words they can act on.
+function closedReason(code) {
+  switch (code) {
+    case 'CONNECTION_CLOSED_CODE_MICROPHONE_PERMISSION_DENIED':
+      return 'your microphone is blocked. Allow it in the browser, or go back and play by typing.'
+    case 'CONNECTION_CLOSED_CODE_WEBRTC_FAILURE':
+    case 'CONNECTION_CLOSED_CODE_SIGNALLING_CLIENT_CONNECTION_FAILURE':
+      return "this network won't let his voice through. Work and school networks often block live calls; try home wifi or your phone."
+    default:
+      return null
+  }
 }

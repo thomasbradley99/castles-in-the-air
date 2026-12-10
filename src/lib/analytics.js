@@ -12,6 +12,7 @@ if (on) {
     capture_pageview: true,
     capture_pageleave: true,
     autocapture: true,
+    capture_exceptions: true, // crashes arrive as $exception events
   })
   posthog.register({ site: 'castles', internal: isInternal() })
 }
@@ -32,6 +33,13 @@ function isInternal() {
   } catch {
     return false
   }
+}
+
+// A machine with no WebGL (locked-down work laptops, old drivers) can't draw the castle.
+if (on) {
+  let gl = null
+  try { gl = document.createElement('canvas').getContext('webgl2') || document.createElement('canvas').getContext('webgl') } catch {}
+  if (!gl) posthog.capture('webgl_missing')
 }
 
 export const track = (event, props) => { if (on) posthog.capture(event, props) }
