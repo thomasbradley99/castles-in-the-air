@@ -96,7 +96,10 @@ function Title() {
       <header className="lp-head">
         <span className="tag">Castles in the Air</span>
         <h1 className="lp-title">The Noble Art of Proof</h1>
-        <span className="sub">Based on the book by Professor John Longley</span>
+        <span className="sub">
+          Based on the book by Professor John Longley ·{' '}
+          <a href="https://castlesbook.org" target="_blank" rel="noopener">castlesbook.org</a>
+        </span>
       </header>
 
       <div className="lp-bottom">
@@ -130,7 +133,10 @@ function Title() {
       </div>
 
       <footer className="lp-foot">
-        <span>An experiment in a new kind of game</span>
+        <span className="lp-disclaimer">
+          Euclid is played by an AI. He can get things wrong, and what he says
+          is not necessarily John Longley's view. For the real thing, read the book.
+        </span>
         <span className="lp-foot-right">
           <LikeButton likes={data.likes} onLiked={k => setData(d => ({ ...d, likes: k }))} />
         </span>

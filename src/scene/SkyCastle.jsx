@@ -1,10 +1,10 @@
 // The landing backdrop: a golden castle floating on clouds in a starry blue
 // sky, in the spirit of the book's world. Everything is procedural.
 
-import { Suspense, useMemo, useRef, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
-import EuclidModel from './EuclidModel.jsx'
+import { Figure } from './Euclid.jsx'
 
 const STONE = '#ead6a6'
 const STONE_DARK = '#c9ad78'
@@ -200,9 +200,7 @@ function Greeter({ videoId, waveAt }) {
   })
   return (
     <group ref={ref}>
-      <Suspense fallback={null}>
-        <EuclidModel videoId={videoId} action={wave ? 'happy' : 'idle'} />
-      </Suspense>
+      <Figure videoId={videoId} waving={wave} />
       <group position={[0, -0.05, 0]} scale={0.42}>
         <Cloud position={[0, -0.25, 0]} seed={77} />
       </group>

@@ -290,3 +290,13 @@ a.cta-btn { text-decoration: none; }
 .tip { font-family: var(--mono); font-size: .7rem; letter-spacing: .12em; text-transform: uppercase; color: #15101d; background: #f3dc9c; padding: .45rem .8rem; border-radius: 4px; text-decoration: none; font-weight: 500; }
 .tip:hover { background: #fbe9b8; }
 .finale .tip { display: inline-block; margin-top: .8rem; }
+
+/* John's credit: link to the book, and the AI disclaimer, on the title screen */
+.lp-head .sub a { color: inherit; text-decoration: underline; text-underline-offset: 3px; pointer-events: auto; }
+.lp-head .sub a:hover { color: #fbf1d6; }
+.lp-disclaimer { max-width: 46ch; line-height: 1.5; text-transform: none; letter-spacing: .02em; }
+
+/* Long answers: the in-game bubble sits on his head and grows upward, capped
+   in height and scrolling, so the start never leaves the top of the screen. */
+.bubble.live { transform: translate(-50%, -100%); max-width: min(440px, 80vw); width: max-content; pointer-events: auto; }
+.bubble.live .bubble-text { max-height: 34vh; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; padding-right: .2rem; }

@@ -4,7 +4,7 @@
 // walking to his mark, pointing at what he's talking about, conjuring,
 // talking, or waiting.
 
-import { Suspense, useRef, useState, useSyncExternalStore } from 'react'
+import { Suspense, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { Html, Sparkles } from '@react-three/drei'
 import * as THREE from 'three'
@@ -113,11 +113,26 @@ export default function EuclidGame() {
           <Sparkles count={40} scale={[0.9, 0.5, 0.5]} size={4} speed={2} color="#ffd98a" />
         </group>
         {s.started && s.euclid.line && s.euclid.status === 'live' && (
-          <Html position={[0, 2.35, 0]} center zIndexRange={[20, 0]}>
-            <div className="bubble">{s.euclid.line}</div>
+          <Html position={[0, 2.35, 0]} zIndexRange={[20, 0]}>
+            <Bubble text={s.euclid.line} />
           </Html>
         )}
       </group>
     </group>
+  )
+}
+
+// His words, following the newest line as it streams in; scroll back up to
+// reread the start of a long answer.
+function Bubble({ text }) {
+  const box = useRef(null)
+  useEffect(() => {
+    const el = box.current
+    if (el) el.scrollTop = el.scrollHeight
+  }, [text])
+  return (
+    <div className="bubble live">
+      <div className="bubble-text" ref={box}>{text}</div>
+    </div>
   )
 }

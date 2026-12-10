@@ -7,7 +7,7 @@ import fontUrl from '@fontsource/cormorant-garamond/files/cormorant-garamond-lat
 import * as proof from '../game/proof.js'
 import { SHELF_PRIMES } from '../game/proof.js'
 import { EXIT, HAND, SHELF_X, shelfPos } from './places.js'
-import Euclid from './EuclidGame.jsx'
+import Euclid from './Euclid.jsx'
 
 const useProof = () => useSyncExternalStore(proof.subscribe, proof.getState)
 
