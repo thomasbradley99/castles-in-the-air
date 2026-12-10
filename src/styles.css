@@ -89,6 +89,8 @@ a.quiet { color: var(--parchment); }
 .review-list .meta { display: flex; align-items: center; gap: .5rem; font-size: .9rem; }
 .review-list .meta span { opacity: .5; }
 .review-list .stars button { font-size: .95rem; }
+.review-form .stars button { font-size: 1.7rem; padding: 0 2px; }
+.review-form .stars button:hover { color: var(--gold); }
 .review-list p { margin: .4rem 0 0; line-height: 1.55; opacity: .9; }
 .credits { max-width: 760px; margin: 0 auto; padding: 2rem 1.5rem 3rem; font-size: .8rem; opacity: .45; line-height: 1.6; }
 
@@ -209,8 +211,8 @@ a.quiet { color: var(--parchment); }
 }
 .lp-frame { border-color: rgba(239,226,196,.4); }
 .drawer h2 { font-family: var(--serif); font-weight: 600; }
-.drawer .review-form, .drawer .review-form textarea, .drawer .review-form input, .drawer .review-form button, .drawer .like { border-radius: 0; }
-.drawer .review-form button { font-family: var(--mono); text-transform: uppercase; letter-spacing: .1em; font-size: .72rem; background: var(--cream); color: #15101d; }
+.drawer .review-form, .drawer .review-form textarea, .drawer .review-form input, .drawer .review-form .row button, .drawer .like { border-radius: 0; }
+.drawer .review-form .row button { font-family: var(--mono); text-transform: uppercase; letter-spacing: .1em; font-size: .72rem; background: var(--cream); color: #15101d; }
 .drawer .empty { font-family: var(--mono); font-size: .72rem; letter-spacing: .06em; font-style: normal; opacity: .6; }
 
 /* ── Sky castle version ── */
