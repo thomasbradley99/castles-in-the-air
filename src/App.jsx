@@ -21,6 +21,26 @@ export default function App() {
       <Room />
       {!s.started ? <Title /> : <Hud s={s} />}
       {s.flashAt > 0 && <div className="flash" key={s.flashAt} />}
+      <TipThanks />
+    </div>
+  )
+}
+
+// Stripe sends tippers back to ?tipped=1: thank them, count it, tidy the URL.
+function TipThanks() {
+  const [show, setShow] = useState(() => params.has('tipped'))
+  useEffect(() => {
+    if (!show) return
+    track('tip_completed')
+    params.delete('tipped')
+    history.replaceState(null, '', location.pathname + (params.size ? `?${params}` : '') + location.hash)
+    const t = setTimeout(() => setShow(false), 9000)
+    return () => clearTimeout(t)
+  }, [show])
+  if (!show) return null
+  return (
+    <div className="tip-thanks" role="status" onClick={() => setShow(false)}>
+      Thank you for the tip! It goes straight into building the next room.
     </div>
   )
 }
