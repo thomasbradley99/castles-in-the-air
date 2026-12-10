@@ -60,7 +60,7 @@ const faceFrag = `
     vec2 st = crop.xy + vUv * crop.zw;
     vec3 c = mix(texture2D(still, st), texture2D(map, st), live).rgb;
     // a touch warmer and softer, to sit in the scene's light
-    c = pow(c, vec3(0.95)) * vec3(1.06, 1.0, 0.92);
+    c = pow(c, vec3(1.6)) * vec3(1.08, 1.0, 0.92); // the video arrives washed out: restore the painting's darks
     float keep = smoothstep(0.0, 0.18, vUv.y);              // beard fades into the neck's shadow
     keep *= mix(1.0, 0.08, smoothstep(0.52, 0.92, vUv.y));  // under the brim
     keep *= 0.92 - 0.6 * smoothstep(0.5, 1.0, abs(vUv.x - 0.5) * 2.0); // the hood's sides

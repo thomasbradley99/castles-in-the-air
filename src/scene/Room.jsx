@@ -7,7 +7,9 @@ import fontUrl from '@fontsource/cormorant-garamond/files/cormorant-garamond-lat
 import * as proof from '../game/proof.js'
 import { SHELF_PRIMES } from '../game/proof.js'
 import { EXIT, HAND, SHELF_X, shelfPos } from './places.js'
-import Euclid from './EuclidGame.jsx'
+import EuclidGame from './EuclidGame.jsx'
+import EuclidOriginal from './Euclid.jsx'
+import { useLook } from '../euclid/look.js'
 
 const useProof = () => useSyncExternalStore(proof.subscribe, proof.getState)
 
@@ -608,6 +610,7 @@ function Atmosphere() {
 
 export default function Room() {
   const s = useProof()
+  const look = useLook()
   return (
     <Canvas camera={{ position: [0, 1.6, 4.4], fov: 55 }} dpr={[1, 2]}>
       <Atmosphere />
@@ -616,7 +619,7 @@ export default function Room() {
       {s.beat !== 'done' && s.done.door && <GhostRoom />}
       {s.beat === 'done' && <SunRoom />}
       <Demo />
-      {s.started && <Euclid />}
+      {s.started && (look === 'original' ? <EuclidOriginal /> : <EuclidGame look={look} />)}
       <EffectComposer>
         <Bloom luminanceThreshold={0.65} intensity={0.9} mipmapBlur />
         <Vignette darkness={0.45} offset={0.3} />

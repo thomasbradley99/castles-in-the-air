@@ -304,3 +304,11 @@ a.cta-btn { text-decoration: none; }
 .bubble { max-width: min(460px, 80vw); }
 .bubble .bubble-text { max-height: 20vh; overflow-y: auto; display: flex; flex-direction: column-reverse;
   overscroll-behavior: contain; scrollbar-width: thin; pointer-events: auto; }
+
+/* Choose your Euclid */
+.look-pick { display: flex; align-items: center; gap: 4px; pointer-events: auto; font-family: 'IBM Plex Mono', monospace; font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; }
+.look-pick .look-label { color: rgba(240, 232, 214, 0.7); margin-right: 6px; }
+.look-pick button { font: inherit; letter-spacing: inherit; text-transform: inherit; color: #f0e8d6; background: rgba(20, 28, 70, 0.55); border: 1px solid rgba(240, 232, 214, 0.25); padding: 6px 10px; border-radius: 3px; cursor: pointer; }
+.look-pick button:hover { border-color: rgba(240, 232, 214, 0.6); }
+.look-pick button.on { background: #f0dfa4; color: #1a1f3a; border-color: #f0dfa4; }
+@media (max-width: 640px) { .look-pick .look-label { display: none; } .look-pick button { padding: 5px 7px; font-size: 10px; } }

@@ -12,12 +12,14 @@ import * as proof from '../game/proof.js'
 import { voiceLevel } from '../euclid/anam.js'
 import { DOORWAY, MARKS, TARGETS } from './places.js'
 import EuclidModel from './EuclidModel.jsx'
+import Portrait from './Portrait.jsx'
 
 const useProof = () => useSyncExternalStore(proof.subscribe, proof.getState)
 const tmpV = new THREE.Vector3()
 const damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt))
 
-export default function EuclidGame() {
+export default function EuclidGame({ look = 'sculpted' }) {
+  const painting = look === 'painting'
   const s = useProof()
   const root = useRef()
   const body = useRef()
@@ -81,8 +83,15 @@ export default function EuclidGame() {
     const casting = s.demo && (Date.now() - s.demo.at) / 1000 < 2.6
     if (m.poked) { m.pokeAt = t; m.poked = false }
     const poke = Math.max(0, 1 - (t - m.pokeAt) * 2)
-    body.current.position.y = poke * 0.12
-    body.current.rotation.x = -poke * 0.12
+    if (painting) {
+      // The painting floats: a slow bob, a lean when it moves or points.
+      body.current.position.y = 0.45 + Math.sin(t * 1.3) * 0.05 + poke * 0.12
+      body.current.rotation.x = damp(body.current.rotation.x, (walking ? 0.12 : 0) - poke * 0.15, 4, dt)
+      body.current.rotation.z = damp(body.current.rotation.z, (pointing ? 0.08 : 0) + Math.sin(t * 0.9) * 0.015 + (talking ? Math.sin(t * 2.2) * 0.01 : 0), 4, dt)
+    } else {
+      body.current.position.y = poke * 0.12
+      body.current.rotation.x = -poke * 0.12
+    }
     spark.current.visible = !!casting
 
     const mood = s.euclid.cueAt && Date.now() - s.euclid.cueAt < 4000 ? s.euclid.cue : 'neutral'
@@ -106,9 +115,13 @@ export default function EuclidGame() {
         onPointerOver={() => (document.body.style.cursor = 'pointer')}
         onPointerOut={() => (document.body.style.cursor = '')}
       >
-        <Suspense fallback={null}>
-          <EuclidModel videoId="euclid-video" action={action} height={2.0} />
-        </Suspense>
+        {painting ? (
+          <group scale={0.68}><Portrait videoId="euclid-video" /></group>
+        ) : (
+          <Suspense fallback={null}>
+            <EuclidModel videoId="euclid-video" action={action} height={2.0} />
+          </Suspense>
+        )}
         <group ref={spark} position={[0, 2.1, 0.1]} visible={false}>
           <Sparkles count={40} scale={[0.9, 0.5, 0.5]} size={4} speed={2} color="#ffd98a" />
         </group>

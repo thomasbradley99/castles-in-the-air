@@ -5,6 +5,9 @@ import { Suspense, useMemo, useRef, useState } from 'react'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 import EuclidModel from './EuclidModel.jsx'
+import { Figure } from './Euclid.jsx'
+import Portrait from './Portrait.jsx'
+import { useLook } from '../euclid/look.js'
 
 const STONE = '#ead6a6'
 const STONE_DARK = '#c9ad78'
@@ -182,8 +185,12 @@ function Greeter({ videoId, waveAt }) {
   const ref = useRef()
   const [wave, setWave] = useState(false)
   const portrait = useThree(st => st.size.width < st.size.height)
+  const look = useLook()
+  // How big each Euclid ends up, and how far below the middle his feet are.
+  const size = { original: portrait ? 0.6 : 0.68, sculpted: portrait ? 0.6 : 0.66, painting: portrait ? 0.75 : 0.85 }[look]
+  const drop = { original: 0, sculpted: 0, painting: 0.05 }[look]
   const from = portrait ? new THREE.Vector3(1.7, 2.6, -8) : new THREE.Vector3(3.6, 0.6, -5)
-  const to = portrait ? new THREE.Vector3(0, -0.15, 0.6) : new THREE.Vector3(0, -0.32, 2.0)
+  const to = portrait ? new THREE.Vector3(0, -0.15 - drop, 0.6) : new THREE.Vector3(0, -0.32 - drop, 2.0)
   const t0 = useRef(null)
   useFrame(({ clock }) => {
     const t = clock.elapsedTime
@@ -192,7 +199,7 @@ function Greeter({ videoId, waveAt }) {
     const p = ref.current.position
     p.lerpVectors(from, to, k)
     p.y += Math.sin(k * Math.PI) * 0.9 + Math.sin(t * 0.9) * 0.06 * k
-    ref.current.scale.setScalar(0.22 + k * (portrait ? 0.6 : 0.66))
+    ref.current.scale.setScalar(0.22 + k * size)
     ref.current.rotation.y = (1 - k) * -0.5 + Math.sin(t * 0.5) * 0.04
     const since = (performance.now() - waveAt) / 1000
     const w = (k > 0.85 && t - t0.current < 7.5) || since < 3
@@ -200,9 +207,17 @@ function Greeter({ videoId, waveAt }) {
   })
   return (
     <group ref={ref}>
-      <Suspense fallback={null}>
-        <EuclidModel videoId={videoId} action="idle" />
-      </Suspense>
+      {look === 'original' && <Figure videoId={videoId} waving={wave} />}
+      {look === 'sculpted' && (
+        <Suspense fallback={null}>
+          <EuclidModel videoId={videoId} action="idle" />
+        </Suspense>
+      )}
+      {look === 'painting' && (
+        <group position={[0, 0.15, 0]}>
+          <Portrait videoId={videoId} />
+        </group>
+      )}
       <group position={[0, -0.05, 0]} scale={0.42}>
         <Cloud position={[0, -0.25, 0]} seed={77} />
       </group>

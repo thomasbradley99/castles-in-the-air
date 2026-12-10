@@ -5,6 +5,7 @@ import * as euclid from './euclid/anam.js'
 import Room from './scene/Room.jsx'
 import SkyCastle from './scene/SkyCastle.jsx'
 import { track } from './lib/analytics.js'
+import { LOOKS, setLook, useLook } from './euclid/look.js'
 
 const useProof = () => useSyncExternalStore(proof.subscribe, proof.getState)
 const params = new URLSearchParams(location.search)
@@ -138,7 +139,7 @@ function Title() {
       </div>
 
       <footer className="lp-foot">
-        <span />
+        <LookPicker />
         <span className="lp-foot-right">
           <LikeButton likes={data.likes} onLiked={k => setData(d => ({ ...d, likes: k }))} />
         </span>
@@ -152,6 +153,27 @@ function Title() {
           </aside>
         </div>
       )}
+    </div>
+  )
+}
+
+// Choose which Euclid you meet: carries into the game.
+function LookPicker() {
+  const look = useLook()
+  return (
+    <div className="look-pick" role="radiogroup" aria-label="Choose your Euclid">
+      <span className="look-label">Your Euclid</span>
+      {LOOKS.map(l => (
+        <button
+          key={l.id}
+          role="radio"
+          aria-checked={look === l.id}
+          className={look === l.id ? 'on' : ''}
+          onClick={() => { setLook(l.id); track('euclid_look', { look: l.id }) }}
+        >
+          {l.label}
+        </button>
+      ))}
     </div>
   )
 }
