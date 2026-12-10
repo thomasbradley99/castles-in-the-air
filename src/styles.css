@@ -321,3 +321,5 @@ a.cta-btn { text-decoration: none; }
   background: #f3dc9c; color: #15101d; font-family: var(--serif); font-size: 1.15rem; padding: .8rem 1.3rem; border-radius: 8px;
   box-shadow: 0 10px 30px rgba(5,12,40,.45); cursor: pointer; animation: tip-in .5s ease both; }
 @keyframes tip-in { from { opacity: 0; transform: translate(-50%, -12px); } }
+.look-tag { font-family: 'IBM Plex Mono', monospace; font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: #f0e8d6; background: rgba(20, 28, 70, 0.6); border: 1px solid rgba(240, 232, 214, 0.35); border-radius: 3px; padding: 4px 9px; cursor: pointer; white-space: nowrap; }
+.look-tag:hover { background: #f0dfa4; color: #1a1f3a; }

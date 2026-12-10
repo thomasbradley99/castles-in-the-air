@@ -7,7 +7,8 @@ import * as THREE from 'three'
 import EuclidModel from './EuclidModel.jsx'
 import { Figure } from './Euclid.jsx'
 import Portrait from './Portrait.jsx'
-import { nextLook, useLook } from '../euclid/look.js'
+import { LOOKS, setLook, useLook } from '../euclid/look.js'
+import { Html } from '@react-three/drei'
 
 const STONE = '#ead6a6'
 const STONE_DARK = '#c9ad78'
@@ -181,52 +182,93 @@ function Placed({ children }) {
 
 const ease = x => 1 - Math.pow(1 - Math.min(1, Math.max(0, x)), 3)
 
+// All three Euclids stand in the sky: the chosen one big in the middle (he
+// flies in from the castle to greet you), the other two smaller on clouds to
+// either side. Click one to bring him to the middle.
+const SIZE = { original: 0.68, sculpted: 0.66, painting: 0.85 } // landscape; ×0.9 on phones
+const DROP = { original: 0, sculpted: 0, painting: 0.05 }
+
 function Greeter({ videoId, waveAt }) {
-  const ref = useRef()
-  const [wave, setWave] = useState(false)
   const portrait = useThree(st => st.size.width < st.size.height)
   const look = useLook()
-  // How big each Euclid ends up, and how far below the middle his feet are.
-  const size = { original: portrait ? 0.6 : 0.68, sculpted: portrait ? 0.6 : 0.66, painting: portrait ? 0.75 : 0.85 }[look]
-  const drop = { original: 0, sculpted: 0, painting: 0.05 }[look]
-  const from = portrait ? new THREE.Vector3(1.7, 2.6, -8) : new THREE.Vector3(3.6, 0.6, -5)
-  const to = portrait ? new THREE.Vector3(0, -0.1 - drop, 0.6) : new THREE.Vector3(0, -0.2 - drop, 2.0)
+  const [wave, setWave] = useState(false)
+  const slots = useRef({})
   const t0 = useRef(null)
-  useFrame(({ clock }) => {
+  const others = LOOKS.map(l => l.id).filter(id => id !== look)
+  const from = portrait ? new THREE.Vector3(1.7, 2.6, -8) : new THREE.Vector3(3.6, 0.6, -5)
+  const tmp = useMemo(() => new THREE.Vector3(), [])
+
+  useFrame(({ clock }, dt) => {
     const t = clock.elapsedTime
     if (t0.current === null) t0.current = t
-    const k = ease((t - t0.current - 0.4) / 3.2)
-    const p = ref.current.position
-    p.lerpVectors(from, to, k)
-    p.y += Math.sin(k * Math.PI) * 0.9 + Math.sin(t * 0.9) * 0.06 * k
-    ref.current.scale.setScalar(0.22 + k * size)
-    ref.current.rotation.y = (1 - k) * -0.5 + Math.sin(t * 0.5) * 0.04
+    const k = ease((t - t0.current - 0.4) / 3.2) // the intro flight
+    const side = ease((t - t0.current - 3.0) / 1.2) // the other two appear
+    for (const l of LOOKS) {
+      const g = slots.current[l.id]
+      if (!g) continue
+      const i = others.indexOf(l.id) // -1 for the chosen one
+      const size = SIZE[l.id] * (portrait ? 0.9 : 1)
+      let x = 0, y = (portrait ? -0.1 : -0.2) - DROP[l.id], z = portrait ? 0.6 : 2.0, sc = size
+      if (i >= 0) {
+        x = (i === 0 ? -1 : 1) * (portrait ? 1.05 : 2.3)
+        y = portrait ? 0.05 : -0.05
+        z = portrait ? -0.4 : 0.6
+        sc = size * (portrait ? 0.42 : 0.5) * side
+      }
+      tmp.set(x, y + Math.sin(t * 0.9 + x) * 0.05, z)
+      if (k < 1 && i < 0) {
+        // the first flight in from the castle
+        g.position.lerpVectors(from, tmp, k)
+        g.position.y += Math.sin(k * Math.PI) * 0.9
+        g.scale.setScalar(0.22 + k * (sc - 0.22))
+        g.rotation.y = (1 - k) * -0.5
+      } else {
+        const a = 1 - Math.exp(-dt * 4)
+        g.position.lerp(tmp, a)
+        g.scale.setScalar(g.scale.x + (Math.max(sc, 0.0001) - g.scale.x) * a)
+        g.rotation.y += ((i < 0 ? 0 : i === 0 ? 0.35 : -0.35) + Math.sin(t * 0.5 + x) * 0.04 - g.rotation.y) * a
+      }
+    }
     const since = (performance.now() - waveAt) / 1000
     const w = (k > 0.85 && t - t0.current < 7.5) || since < 3
     if (w !== wave) setWave(w)
   })
+
+  const pick = id => e => { e.stopPropagation(); setLook(id) }
+  const hover = on => () => (document.body.style.cursor = on ? 'pointer' : '')
   return (
-    <group
-      ref={ref}
-      onClick={e => { e.stopPropagation(); nextLook() }}
-      onPointerOver={() => (document.body.style.cursor = 'pointer')}
-      onPointerOut={() => (document.body.style.cursor = '')}
-    >
-      {look === 'original' && <Figure videoId={videoId} waving={wave} />}
-      {look === 'sculpted' && (
-        <Suspense fallback={null}>
-          <EuclidModel videoId={videoId} action="idle" />
-        </Suspense>
-      )}
-      {look === 'painting' && (
-        <group position={[0, 0.15, 0]}>
-          <Portrait videoId={videoId} />
+    <>
+      {LOOKS.map(l => (
+        <group
+          key={l.id}
+          ref={g => (slots.current[l.id] = g)}
+          scale={0.0001}
+          onClick={pick(l.id)}
+          onPointerOver={hover(true)}
+          onPointerOut={hover(false)}
+        >
+          {l.id === 'original' && <Figure videoId={videoId} waving={look === 'original' && wave} />}
+          {l.id === 'sculpted' && (
+            <Suspense fallback={null}>
+              <EuclidModel videoId={videoId} action="idle" />
+            </Suspense>
+          )}
+          {l.id === 'painting' && (
+            <group position={[0, 0.15, 0]}>
+              <Portrait videoId={videoId} />
+            </group>
+          )}
+          <group position={[0, -0.05, 0]} scale={0.42}>
+            <Cloud position={[0, -0.25, 0]} seed={77} />
+          </group>
+          {l.id !== look && (
+            <Html position={[0, -0.55, 0]} center zIndexRange={[5, 0]}>
+              <button className="look-tag" onClick={() => setLook(l.id)}>{l.label}</button>
+            </Html>
+          )}
         </group>
-      )}
-      <group position={[0, -0.05, 0]} scale={0.42}>
-        <Cloud position={[0, -0.25, 0]} seed={77} />
-      </group>
-    </group>
+      ))}
+    </>
   )
 }
 

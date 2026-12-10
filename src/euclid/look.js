@@ -19,7 +19,7 @@ let look = (() => {
     const saved = localStorage.getItem(KEY)
     if (valid(saved)) return saved
   } catch {}
-  return 'sculpted'
+  return 'original'
 })()
 const subs = new Set()
 

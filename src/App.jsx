@@ -193,7 +193,7 @@ function LookPicker() {
   const look = useLook()
   return (
     <div className="look-pick" role="radiogroup" aria-label="Choose your Euclid">
-      <span className="look-label">Your Euclid <em>(or tap him)</em></span>
+      <span className="look-label">Your Euclid</span>
       {LOOKS.map(l => (
         <button
           key={l.id}
