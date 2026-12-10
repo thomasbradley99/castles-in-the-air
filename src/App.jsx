@@ -130,13 +130,15 @@ function Title() {
         <button className="lp-link" disabled={busy} onClick={() => begin(false)}>
           No microphone? Play by typing instead
         </button>
+        <p className="lp-disclaimer">
+          Euclid is played by an AI. He can get things wrong, and what he says is
+          not necessarily John Longley's view. For the real thing,{' '}
+          <a href="https://castlesbook.org" target="_blank" rel="noopener">read the book</a>.
+        </p>
       </div>
 
       <footer className="lp-foot">
-        <span className="lp-disclaimer">
-          Euclid is played by an AI. He can get things wrong, and what he says
-          is not necessarily John Longley's view. For the real thing, read the book.
-        </span>
+        <span />
         <span className="lp-foot-right">
           <LikeButton likes={data.likes} onLiked={k => setData(d => ({ ...d, likes: k }))} />
         </span>
@@ -348,22 +350,38 @@ function ActionCard({ s }) {
   )
 }
 
+// Hold to spin; or tap (or Enter/Space) and it spins all the way on its own,
+// for anyone who can't press and hold.
+function SpinButton({ s }) {
+  const down = useRef(0)
+  const latched = useRef(false)
+  const release = () => {
+    if (!down.current) return
+    const tap = performance.now() - down.current < 350
+    down.current = 0
+    if (tap) latched.current = true
+    else if (!latched.current) proof.holdShelf(false)
+  }
+  return (
+    <button
+      className="hold"
+      onPointerDown={() => { down.current = performance.now(); proof.holdShelf(true) }}
+      onPointerUp={release}
+      onPointerLeave={release}
+      onClick={e => { if (e.detail === 0) { latched.current = true; proof.holdShelf(true) } }}
+      style={{ '--p': s.spin }}
+    >
+      {s.holding ? 'Spinning…' : 'Hold, or tap, to spin them all together'}
+    </button>
+  )
+}
+
 function ActionButton({ s }) {
   switch (s.beat) {
     case 'door':
       return <button onClick={proof.openDoor}>🗝 Open the door</button>
     case 'shelf':
-      return (
-        <button
-          className="hold"
-          onPointerDown={() => proof.holdShelf(true)}
-          onPointerUp={() => proof.holdShelf(false)}
-          onPointerLeave={() => proof.holdShelf(false)}
-          style={{ '--p': s.spin }}
-        >
-          {s.holding ? 'Spinning…' : 'Hold to spin them all together'}
-        </button>
-      )
+      return <SpinButton s={s} />
     case 'one':
       return <button onClick={proof.pressOne}>● Press your little black 1 onto it</button>
     case 'test':

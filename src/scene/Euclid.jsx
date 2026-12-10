@@ -515,7 +515,7 @@ export default function Euclid() {
 
         {showLine && (
           <Html position={[0, liveFace ? 2.3 : 2.15, 0]} center zIndexRange={[20, 0]}>
-            <div className="bubble">{line}</div>
+            <div className="bubble"><div className="bubble-text">{line}</div></div>
           </Html>
         )}
       </group>

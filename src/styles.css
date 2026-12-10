@@ -294,9 +294,13 @@ a.cta-btn { text-decoration: none; }
 /* John's credit: link to the book, and the AI disclaimer, on the title screen */
 .lp-head .sub a { color: inherit; text-decoration: underline; text-underline-offset: 3px; pointer-events: auto; }
 .lp-head .sub a:hover { color: #fbf1d6; }
-.lp-disclaimer { max-width: 46ch; line-height: 1.5; text-transform: none; letter-spacing: .02em; }
+.lp-disclaimer { max-width: 62ch; margin: .9rem auto 0; text-align: center; font-family: var(--serif); font-style: italic; font-size: 1rem; line-height: 1.4;
+  color: #fbf1d6; text-shadow: 0 1px 10px rgba(5,12,40,.75); }
+.lp-disclaimer a { color: inherit; text-underline-offset: 3px; }
 
-/* Long answers: the in-game bubble sits on his head and grows upward, capped
-   in height and scrolling, so the start never leaves the top of the screen. */
-.bubble.live { transform: translate(-50%, -100%); max-width: min(440px, 80vw); width: max-content; pointer-events: auto; }
-.bubble.live .bubble-text { max-height: 34vh; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; padding-right: .2rem; }
+/* Long answers: the bubble already grows upward from his head; cap its
+   height and let it scroll, pinned to the newest words (column-reverse keeps
+   the scroll at the bottom), so it never runs off the top of the screen. */
+.bubble { max-width: min(460px, 80vw); }
+.bubble .bubble-text { max-height: 20vh; overflow-y: auto; display: flex; flex-direction: column-reverse;
+  overscroll-behavior: contain; scrollbar-width: thin; pointer-events: auto; }
