@@ -11,7 +11,7 @@ export const BEAT_INFO = {
   shelf: { todo: 'Hold the shelf to spin every prime together.', question: 'What numbers divide the orange number?' },
   one: { todo: 'Press your little black 1 onto it.', question: 'In our pretend world, could the turquoise number be prime?' },
   test: { todo: 'Tap primes on the shelf to try dividing the turquoise number.', question: 'Will any prime on the shelf ever divide it?' },
-  pearl: { todo: 'Strike the turquoise number with your hammer.', question: 'Its pieces are primes, and none fit on the shelf. So what does that tell us?' },
+  pearl: { todo: 'Strike the turquoise number with your hammer.', question: 'Its smallest piece must be prime, and yet it can\'t be. So what does that tell us?' },
   escape: { todo: 'The room is breaking apart. Use the iron cross to get out!', question: null },
   done: { todo: '', question: null },
 }
@@ -94,7 +94,7 @@ export function holdShelf(on) {
 export function pressOne() {
   if (!state.started || state.beat !== 'one' || state.done.one) return
   markDone('one')
-  stage('Emily pressed her little black 1 onto the orange number. They snapped together into a slightly lumpy turquoise number, exactly one bigger.')
+  stage('Emily pressed her little black 1 onto the orange number. They snapped together into a slightly lumpy turquoise number, exactly one bigger. Now a ghost of it keeps flying to the shelf to look for its own place among the primes, gliding along the whole row and finding none, with the words: "Is it prime? Then it must be on the shelf… but it is bigger than every prime there. So in here, it is NOT prime."')
 }
 
 export function testPrime(p) {
@@ -112,7 +112,7 @@ export function testPrime(p) {
 export function strike() {
   if (!state.started || state.beat !== 'pearl' || state.done.pearl) return
   markDone('pearl')
-  stage('Emily struck the turquoise number with her hammer. It shattered into its prime pieces (every number breaks into primes): three glowing white pearls. One by one they flew to the shelf looking for their places, and every one bounced off: there is no room for them. They keep trying.')
+  stage('Emily struck the turquoise number with her hammer. It shattered into fragments across the floor, and she picked out the smallest one, a gleaming white pearl: its smallest divisor. Now the pearl will not stay still: it flies towards the shelf ("smallest piece: it MUST be prime!") and darts back to her hand ("no prime divides it: it CAN\'T be prime!"), back and forth, like a drunken fly that cannot decide where to land.')
 }
 
 export function turnKey() {

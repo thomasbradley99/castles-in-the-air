@@ -131,7 +131,8 @@ function GhostRoom() {
       <BlackOne />
       <TestFlights />
       {s.done.pearl && <Shatter />}
-      {s.done.pearl && s.beat === 'pearl' && <Pieces />}
+      {s.done.one && s.beat === 'one' && <TrapGhost />}
+      {s.done.pearl && s.beat === 'pearl' && <Pearl />}
       {s.beat === 'escape' && <ExitDoor />}
       {s.beat === 'escape' && <SuppositionBreaks />}
       <Sparkles count={60} scale={[6, 3, 14]} position={[0, 1.6, -7]} size={2} speed={0.2} color="#e8ecff" opacity={0.5} />
@@ -399,56 +400,108 @@ function Shatter() {
   ))
 }
 
-// The turquoise number's prime pieces. Each flies to the shelf looking for its
-// place, finds no room, and bounces back. Every few seconds they try again.
-const PIECES = [
-  { home: new THREE.Vector3(-0.55, 0.75, 0.2), slot: 2, size: 0.15 },
-  { home: new THREE.Vector3(0.0, 0.95, 0.1), slot: 5, size: 0.12 },
-  { home: new THREE.Vector3(0.55, 0.75, 0.2), slot: 8, size: 0.1 },
+// The trap. Could the turquoise number be prime? A ghost of it flies to the
+// shelf to find its own place among the primes, glides along the whole row,
+// and finds none: in this pretend world every prime is already there, and it
+// is bigger than all of them. So in here it is NOT prime.
+const TRAP_LINES = [
+  [0.0, 'Is it prime?'],
+  [1.6, 'Then it must be on the shelf…'],
+  [4.2, '…but it is bigger than every prime there.'],
+  [6.4, 'So in here, it is NOT prime.'],
 ]
-const TRY_EVERY = 7
+const TRAP_EVERY = 9.5
 
-function Pieces() {
-  const glow = useHighlight('pearl')
-  const start = useRef(null)
-  return PIECES.map((pc, k) => <Piece key={k} pc={pc} k={k} glow={glow} start={start} />)
-}
-
-function Piece({ pc, k, glow, start }) {
+function TrapGhost() {
   const ref = useRef()
   const mat = useRef()
-  const label = useRef()
-  const [word, setWord] = useState('a prime')
-  const home = useMemo(() => HAND.clone().add(pc.home), [pc])
-  const slot = useMemo(() => shelfPos(pc.slot).add(new THREE.Vector3(0.15, 0.05, 0.46)), [pc])
+  const [line, setLine] = useState(TRAP_LINES[0][1])
+  const geo = useMemo(() => lumpy(0.6, 1, 0.12, 3.1), [])
+  const start = useRef(null)
+  const near = useMemo(() => shelfPos(1).add(new THREE.Vector3(0.35, 0.15, 0.3)), [])
+  const far = useMemo(() => shelfPos(14).add(new THREE.Vector3(0.35, 0.15, 0.3)), [])
+  useFrame(({ clock }) => {
+    if (start.current === null) start.current = clock.elapsedTime + 1.2
+    const t = clock.elapsedTime - start.current
+    const c = ((t % TRAP_EVERY) + TRAP_EVERY) % TRAP_EVERY
+    const on = t >= 0
+    // fly to the start of the shelf, glide along it into the fog, fade, return
+    const pos = HAND.clone()
+    let alpha = 0
+    if (on && c < 1.4) { pos.lerp(near, ease(c / 1.4)); pos.y += Math.sin(ease(c / 1.4) * Math.PI) * 0.4; alpha = 0.55 }
+    else if (on && c < 5.6) { pos.copy(near).lerp(far, ease((c - 1.4) / 4.2)); alpha = 0.55 * (1 - clamp01((c - 4.4) / 1.2)) }
+    if (ref.current) {
+      ref.current.position.copy(pos)
+      ref.current.scale.setScalar(0.42)
+      ref.current.rotation.y = clock.elapsedTime * 0.5
+      ref.current.visible = alpha > 0.01
+    }
+    if (mat.current) mat.current.opacity = alpha
+    let l = TRAP_LINES[0][1]
+    for (const [at, text] of TRAP_LINES) if (on && c >= at) l = text
+    if (!on) l = TRAP_LINES[0][1]
+    if (l !== line) setLine(l)
+  })
+  const verdict = line.startsWith('So in here')
+  return (
+    <>
+      <mesh ref={ref} geometry={geo}>
+        <meshStandardMaterial ref={mat} color="#2ec4b6" emissive="#1fb5a8" emissiveIntensity={0.9} transparent opacity={0.55} depthWrite={false} flatShading />
+      </mesh>
+      <Billboard position={[HAND.x, HAND.y + 1.0, HAND.z]}>
+        <Text font={fontUrl} fontSize={verdict ? 0.19 : 0.16} color={verdict ? '#a3241a' : '#127a72'} textAlign="center" maxWidth={3}>{line}</Text>
+      </Billboard>
+    </>
+  )
+}
+
+// The contradiction, as in the book. The hammer shatters the turquoise number;
+// Emily picks out its smallest piece, a gleaming pearl. It flies to the shelf
+// (it is the smallest divisor, so it MUST be prime) and darts back (no prime
+// divides the turquoise number, so it CAN'T be prime), back and forth, like a
+// drunken fly that cannot decide where to land.
+const PEARL_TRIP = 2.6
+
+function Pearl() {
+  const glow = useHighlight('pearl')
+  const ref = useRef()
+  const mat = useRef()
+  const [word, setWord] = useState('the smallest piece')
+  const start = useRef(null)
+  const hand = useMemo(() => HAND.clone().add(new THREE.Vector3(0, 0.9, 0.1)), [])
+  const shelf = useMemo(() => shelfPos(3).add(new THREE.Vector3(0.3, 0.25, 0.4)), [])
+  const floor = useMemo(() => HAND.clone().setY(0.15).add(new THREE.Vector3(-0.2, 0, 0.4)), [])
   useFrame(({ clock }) => {
     if (start.current === null) start.current = clock.elapsedTime
     const age = clock.elapsedTime - start.current
-    // burst out of the turquoise number to its home
-    const burst = ease(clamp01(age / 0.7))
-    const pos = HAND.clone().lerp(home, burst)
-    // then, in turn, fly to the shelf and bounce off
-    const t = (age - 1.4 - k * 1.3) % TRY_EVERY
-    let w = 'a prime'
-    if (age > 1.4 + k * 1.3 && t < 1.8) {
-      const go = t < 0.8 ? ease(t / 0.8) : 1 - ease(clamp01((t - 0.8) / 1.0))
-      pos.lerp(slot, go)
-      pos.y += Math.sin(go * Math.PI) * 0.4
-      if (t > 0.7) w = 'no room!'
+    const pos = new THREE.Vector3()
+    let w = 'the smallest piece'
+    if (age < 1.6) {
+      // picked up from among the fragments on the floor
+      pos.copy(floor).lerp(hand, ease(clamp01((age - 0.6) / 1.0)))
+    } else {
+      const t = (age - 1.6) % (PEARL_TRIP * 2)
+      const out = t < PEARL_TRIP
+      const k = ease((out ? t : t - PEARL_TRIP) / PEARL_TRIP)
+      pos.copy(out ? hand : shelf).lerp(out ? shelf : hand, k)
+      pos.y += Math.sin(k * Math.PI) * 0.35
+      pos.x += Math.sin(clock.elapsedTime * 9) * 0.06 * Math.sin(k * Math.PI)
+      w = out ? 'smallest piece: it MUST be prime!' : 'no prime divides it: it CAN\'T be prime!'
     }
-    pos.y += Math.sin(clock.elapsedTime * 2 + k) * 0.03
+    pos.y += Math.sin(clock.elapsedTime * 2) * 0.03
     ref.current.position.copy(pos)
-    mat.current.emissiveIntensity = 1.4 + glow.current * 2 + (w === 'no room!' ? 1.5 : 0)
+    mat.current.emissiveIntensity = 1.4 + glow.current * 2
     if (w !== word) setWord(w)
   })
+  const must = word.includes('MUST')
   return (
     <group ref={ref}>
       <mesh>
-        <sphereGeometry args={[pc.size, 32, 32]} />
+        <sphereGeometry args={[0.14, 32, 32]} />
         <meshStandardMaterial ref={mat} color="#ffffff" emissive="#fff3e0" roughness={0.05} />
       </mesh>
-      <Billboard ref={label} position={[0, pc.size + 0.15, 0]}>
-        <Text font={fontUrl} fontSize={0.12} color={word === 'no room!' ? '#a3241a' : '#6b5a3a'}>{word}</Text>
+      <Billboard position={[0, 0.34, 0]}>
+        <Text font={fontUrl} fontSize={0.18} color={word === 'the smallest piece' ? '#6b5a3a' : must ? '#8a6a12' : '#a3241a'} textAlign="center" maxWidth={2.6}>{word}</Text>
       </Billboard>
     </group>
   )
