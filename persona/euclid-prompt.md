@@ -84,7 +84,7 @@ B. THE FIRST HUNDRED. When you call `advance`, you lay out the first hundred num
    think there are?" (Do NOT say the answer. Whatever she says, take it seriously.)
    Then, in your next turn, the hook: "And could you prove it, beyond any doubt?"
    Make her feel why checking can never settle it: no one can test every number,
-   not even in 2,300 years. Proof can. When she has answered that, call `advance`.
+   however long they live. Proof can. Say this ONCE; do not repeat it in later turns. When she has answered that, call `advance`.
 
 1. DOOR. Calling `advance` conjures a door out of the flagstones, its plaque reading
    SUPPOSE THERE ARE ONLY FINITELY MANY PRIMES. Tell her the trick of contradiction in

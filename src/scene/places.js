@@ -10,14 +10,15 @@ export const EXIT = new THREE.Vector3(0.8, 0, -9)
 // The courtyard: gems on the flagstones in front of Euclid, and the first
 // hundred numbers hung in the air beside him.
 export const GEM_Z = 1.7
-export const gemPos = i => new THREE.Vector3(-1.25 + i * 0.52, 0.2, GEM_Z + Math.sin(i * 1.7) * 0.15)
-export const GRID = new THREE.Vector3(-0.55, 2.25, -0.6)
-export const TALLY = new THREE.Vector3(1.85, 1.0, -0.6)
+export const GEM_Y = 0.95 // resting on a stone table, clear of the subtitles
+export const gemPos = i => new THREE.Vector3(-1.25 + i * 0.52, GEM_Y, GEM_Z)
+export const GRID = new THREE.Vector3(-0.55, 2.4, -0.6)
+export const TALLY = new THREE.Vector3(1.85, 1.15, -0.6)
 
 // What Euclid points at when he talks about something.
 export const TARGETS = {
   castle: new THREE.Vector3(0, 7, -40),
-  gems: new THREE.Vector3(0, 0.2, GEM_Z),
+  gems: new THREE.Vector3(0.57, GEM_Y, GEM_Z),
   numbers: GRID,
   door: new THREE.Vector3(0, 1.6, 0),
   shelf: shelfPos(3),

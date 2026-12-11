@@ -12,7 +12,7 @@ import * as THREE from 'three'
 import fontUrl from '@fontsource/cormorant-garamond/files/cormorant-garamond-latin-700-normal.woff?url'
 import * as proof from '../game/proof.js'
 import { COURT_GEMS, LINE_SECONDS, SHELF_PRIMES, factorSmall } from '../game/proof.js'
-import { GRID, TALLY, gemPos } from './places.js'
+import { GRID, TALLY, gemPos, GEM_Y, GEM_Z } from './places.js'
 import { Burst, Dust, GOLD, INK, Jewel, primeColor } from './Gems.jsx'
 import { haloTexture, stoneTexture } from './textures.js'
 
@@ -288,10 +288,30 @@ export function CourtGems() {
   const s = useProof()
   return (
     <group>
+      <GemTable />
       {COURT_GEMS.map((n, i) => (
         <CourtGem key={n} n={n} i={i} struck={s.struck.includes(n)} at={s.lastStrike?.n === n ? s.lastStrike.at : 0} live={s.beat === 'courtyard'} />
       ))}
       {s.beat === 'courtyard' && !s.struck.length && <Juggle />}
+    </group>
+  )
+}
+
+// A low stone table the gems rest on.
+const TABLE_TOP = GEM_Y - 0.2
+function GemTable() {
+  const x0 = gemPos(0).x - 0.32, x1 = gemPos(COURT_GEMS.length - 1).x + 0.32
+  const cx = (x0 + x1) / 2, w = x1 - x0
+  return (
+    <group position={[cx, 0, GEM_Z]}>
+      <mesh position={[0, TABLE_TOP - 0.05, 0]}><boxGeometry args={[w, 0.1, 0.56]} /><meshStandardMaterial color="#cdb07a" roughness={0.8} /></mesh>
+      <mesh position={[0, TABLE_TOP - 0.13, 0]}><boxGeometry args={[w - 0.12, 0.06, 0.48]} /><meshStandardMaterial color="#a88a5c" roughness={0.8} /></mesh>
+      {[-0.42, 0, 0.42].map(f => (
+        <group key={f} position={[f * w, 0, 0]}>
+          <mesh position={[0, (TABLE_TOP - 0.16) / 2, 0]}><cylinderGeometry args={[0.09, 0.12, TABLE_TOP - 0.16, 12]} /><meshStandardMaterial color="#e2cc9c" roughness={0.9} /></mesh>
+          <mesh position={[0, 0.04, 0]}><boxGeometry args={[0.3, 0.08, 0.3]} /><meshStandardMaterial color="#b89766" roughness={0.8} /></mesh>
+        </group>
+      ))}
     </group>
   )
 }
@@ -311,8 +331,9 @@ function CourtGem({ n, i, struck, at, live }) {
   const struckAt = useRef(0)
   if (struck && !struckAt.current) struckAt.current = at || Date.now() - 5000
   const spots = useMemo(() => pieces.map((_, k) => {
-    const a = (k / pieces.length) * Math.PI * 2 + i
-    return new THREE.Vector3(base.x + Math.cos(a) * 0.2, 0.08, base.z + Math.sin(a) * 0.17 + 0.05)
+    // a neat row on the table, in front of where the gem stood
+    const off = (k - (pieces.length - 1) / 2) * 0.125
+    return new THREE.Vector3(base.x + off, TABLE_TOP + 0.07, base.z + 0.14)
   }), [pieces, base, i])
   useFrame(({ clock }) => {
     const t = clock.elapsedTime
@@ -340,7 +361,6 @@ function CourtGem({ n, i, struck, at, live }) {
         p.position.y = base.y + (spots[k].y - base.y) * f + Math.sin(f * Math.PI) * 0.35
       })
     }
-    if (label.current) label.current.position.y = base.y + 0.36 + (i % 2) * 0.3
   })
   return (
     <group>
@@ -364,24 +384,24 @@ function CourtGem({ n, i, struck, at, live }) {
       {/* the pieces it breaks into */}
       {!prime && pieces.map((p, k) => (
         <group key={k} ref={el => (shards.current[k] = el)} visible={false}>
-          <Jewel color={shelfColour(p)} radius={0.075} opacity={0.6} />
+          <Jewel color={shelfColour(p)} radius={0.085} opacity={0.6} />
           <Billboard position={[0, 0.16, 0]}>
             <Text font={fontUrl} fontSize={0.09} color="#fffaf0" outlineWidth={0.004} outlineColor={INK}>{String(p)}</Text>
           </Billboard>
         </group>
       ))}
-      <Billboard ref={label} position={[base.x, base.y + 0.36 + (i % 2) * 0.3, base.z]}>
-        <Text font={fontUrl} fontSize={0.2} color={GOLD} outlineWidth={0.006} outlineColor={INK} anchorY="bottom">
+      <Billboard ref={label} position={[base.x, base.y + 0.24, base.z]} visible={live}>
+        <Text font={fontUrl} fontSize={0.18} color={GOLD} outlineWidth={0.006} outlineColor={INK} anchorY="bottom">
           {String(n)}
         </Text>
         {struck && !prime && (
-          <Text font={fontUrl} position={[0, -0.03, 0]} fontSize={0.11} color="#fff1d0" outlineWidth={0.005} outlineColor={INK} anchorY="top">
-            {`= ${pieces.join(' × ')}`}
+          <Text font={fontUrl} position={[0, 0.2, 0]} fontSize={0.125} color="#fff1d0" outlineWidth={0.005} outlineColor={INK} anchorY="bottom">
+            {pieces.join('×')}
           </Text>
         )}
         {struck && prime && (
-          <Text font={fontUrl} position={[0, -0.03, 0]} fontSize={0.11} color="#bff6ee" outlineWidth={0.005} outlineColor={INK} anchorY="top">
-            won't break: prime
+          <Text font={fontUrl} position={[0, 0.2, 0]} fontSize={0.125} color="#bff6ee" outlineWidth={0.005} outlineColor={INK} anchorY="bottom">
+            prime!
           </Text>
         )}
       </Billboard>
@@ -547,7 +567,7 @@ function Tally() {
               <Text font={fontUrl} fontSize={0.34} color={GOLD} outlineWidth={0.006} outlineColor={INK}>?</Text>
             </group>
           )}
-          <Text font={fontUrl} position={[0, -0.08, 0]} fontSize={0.075} color="#d8dcf5" maxWidth={W * 0.95} textAlign="center" anchorY="top" lineHeight={1.05}>
+          <Text font={fontUrl} position={[0, -0.08, 0]} fontSize={0.1} color="#eef0ff" maxWidth={W * 0.98} textAlign="center" anchorY="top" lineHeight={1.05}>
             {label}
           </Text>
         </group>

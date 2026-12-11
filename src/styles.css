@@ -148,6 +148,10 @@ a.quiet { color: var(--parchment); }
   position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); text-align: center; width: min(520px, 92vw); max-height: 92vh; overflow-y: auto;
   background: rgba(36,26,18,.88); padding: 2rem 3rem; border-radius: 20px; border: 1px solid rgba(226,176,74,.5);
 }
+/* On wide screens, sit to the left so the Q.E.D. key stays in view. */
+@media (min-width: 1100px) {
+  .finale { left: 3vw; transform: translateY(-50%); width: 420px; padding: 1.6rem 2.2rem; }
+}
 .finale h2 { font-family: var(--serif); font-size: 4rem; margin: 0; color: var(--gold); }
 .finale p { font-family: var(--serif); font-size: 1.3rem; }
 .finale .soon { font-family: var(--sans); font-size: .85rem; letter-spacing: .2em; text-transform: uppercase; opacity: .7; }

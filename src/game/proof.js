@@ -10,7 +10,8 @@ export const BEATS = ['courtyard', 'line', 'door', 'shelf', 'one', 'test', 'pear
 
 export const BEAT_INFO = {
   courtyard: { todo: 'Tap the gems by Euclid to strike them with your hammer.', question: 'Some gems refuse to break. What makes them special?' },
-  line: { todo: 'Watch Euclid lay out the first hundred numbers.', question: 'How many primes do you think there are?', answers: ['They run out eventually', 'They go on for ever', "I'm not sure"] },
+  line: { todo: 'Watch Euclid lay out the first hundred numbers.', question: 'How many primes do you think there are?', answers: ['They run out eventually', 'They go on for ever', "I'm not sure"],
+    then: { question: 'Could you prove it, beyond any doubt?', answers: ['Yes, I think so', "I don't see how", 'Show me'] } },
   door: { todo: 'Open the door.', question: null },
   shelf: { todo: 'Hold the shelf to spin every prime together.', question: 'What numbers divide the orange number?' },
   one: { todo: 'Press your little black 1 onto it.', question: 'In our pretend world, could the turquoise number be prime?' },

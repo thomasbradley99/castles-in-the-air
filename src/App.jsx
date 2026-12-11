@@ -418,8 +418,13 @@ function Steps({ beat }) {
 }
 
 function ActionCard({ s }) {
-  const info = BEAT_INFO[s.beat]
   const acted = s.done[s.beat]
+  // Once she answers the first question, the card moves on to the next one.
+  const you = s.euclid?.you || ''
+  const seen = useRef({ beat: null, you: '' })
+  if (seen.current.beat !== s.beat || !acted) seen.current = { beat: s.beat, you }
+  const base = BEAT_INFO[s.beat]
+  const info = base.then && acted && you !== seen.current.you ? base.then : base
   if (s.beat === 'done') return null
   return (
     <div className="action">
@@ -431,7 +436,7 @@ function ActionCard({ s }) {
       ) : info.question ? (
         <>
           <p className="asks">Euclid asks</p>
-          <p className="question">{info.question}</p>
+          <p className="question" key={info.question}>{info.question}</p>
           {info.answers ? (
             <div className="answers">
               {info.answers.map(a => <button key={a} onClick={() => euclid.say(a)}>{a}</button>)}
@@ -555,7 +560,7 @@ function Finale({ onClose }) {
   return (
     <div className="finale">
       <h2>Q.E.D.</h2>
-      <p>There are infinitely many prime numbers. You proved it.</p>
+      <p>There are infinitely many prime numbers. You proved it, and your key opens the Castle.</p>
       <p className="ask">This is an experiment in a new kind of entertainment. How was it?</p>
       <ReviewForm />
       {TIP_URL && (
@@ -564,7 +569,7 @@ function Finale({ onClose }) {
           <a className="tip" href={TIP_URL} target="_blank" rel="noopener" onClick={() => track('tip_clicked', { from: 'finale' })}>☕ Tip the makers</a>
         </p>
       )}
-      <p className="soon">Chapter 2 · Beads and Bracelets · coming soon</p>
+      <p className="soon">The others are waiting inside · Chapter 2 · Beads and Bracelets · coming soon</p>
       <button className="stay" onClick={onClose}>Stay and talk to Euclid</button>
     </div>
   )
