@@ -367,3 +367,90 @@ a.cta-btn { text-decoration: none; }
 .action .answers { display: flex; flex-direction: column; gap: 6px; margin: 8px 0 4px; }
 .action .answers button { text-align: left; }
 .talk .mic.talking { border-color: #ffd98a; background: rgba(90, 64, 18, .85); box-shadow: 0 0 16px rgba(255, 217, 138, .6); }
+
+
+/* ══ HUD, cinematic: no boxes. Text sits on the scene, lifted by shadow and
+   a soft scrim; controls are thin glass. (Overrides the older rules above.) ══ */
+.scrim { position: absolute; left: 0; right: 0; bottom: 0; height: 30vh; pointer-events: none; z-index: 4;
+  background: linear-gradient(to top, rgba(8,8,16,.72), rgba(8,8,16,.35) 45%, transparent); }
+.subs { bottom: 74px; width: min(900px, 84vw); gap: .3rem; }
+.subs .said { background: none; border: 0; box-shadow: none; backdrop-filter: none; padding: 0;
+  font-size: 1.75rem; line-height: 1.25; color: #fffaf0; font-weight: 500;
+  text-shadow: 0 2px 4px rgba(0,0,0,.7), 0 0 24px rgba(0,0,0,.55); animation: subIn .35s ease-out; }
+.subs .you { background: none; padding: 0; font-family: var(--serif); font-style: italic; font-size: 1.05rem;
+  color: rgba(255,250,240,.62); text-shadow: 0 1px 3px rgba(0,0,0,.8); }
+@keyframes subIn { from { opacity: 0; transform: translateY(6px); filter: blur(3px); } }
+
+.status { background: none; text-shadow: 0 2px 8px rgba(0,0,0,.7); font-size: 1.5rem; }
+
+/* the task / question: floats top-centre, no panel */
+.action { left: 50%; right: auto; top: 44px; bottom: auto; transform: translateX(-50%); width: min(860px, 92vw);
+  background: none; border: 0; box-shadow: none; backdrop-filter: none; padding: 0; text-align: center; z-index: 5; }
+.action p { margin: 0 0 .7rem; }
+.action .todo, .action .question { font-family: var(--serif); font-size: 1.7rem; line-height: 1.2; color: #fffaf0;
+  text-shadow: 0 2px 4px rgba(0,0,0,.6), 0 0 28px rgba(0,0,0,.45); animation: subIn .4s ease-out; }
+.action .question { font-style: italic; }
+.action .hint { font-family: var(--serif); font-style: italic; font-size: 1.05rem; color: rgba(255,250,240,.7); text-shadow: 0 1px 3px rgba(0,0,0,.8); }
+.action button, .action .answers button {
+  width: auto; display: inline-flex; align-items: center; justify-content: center; gap: .4rem;
+  padding: .6rem 1.3rem; border-radius: 999px; font-family: var(--serif); font-size: 1.15rem; font-weight: 600;
+  color: #fff6e0; background: rgba(255,240,210,.1); border: 1px solid rgba(255,217,138,.55);
+  backdrop-filter: blur(10px) saturate(1.3); -webkit-backdrop-filter: blur(10px) saturate(1.3);
+  box-shadow: 0 4px 18px rgba(0,0,0,.25); text-shadow: 0 1px 2px rgba(0,0,0,.5);
+  transition: background .15s, color .15s, transform .15s, border-color .15s; }
+.action button:hover { background: rgba(255,217,138,.92); color: var(--ink); text-shadow: none; transform: translateY(-1px); }
+.action .answers { flex-direction: row; flex-wrap: wrap; justify-content: center; gap: 10px; margin: .2rem 0 0; }
+.action button.hold { background: linear-gradient(90deg, rgba(255,154,46,.9) calc(var(--p) * 100%), rgba(255,240,210,.1) calc(var(--p) * 100%)); }
+.action button.key { background: rgba(30,10,10,.55); color: #ffd27a; border-color: #ff9a5a; }
+.action .dev { display: block; margin: .6rem auto 0; padding: .2rem .7rem; font-family: var(--sans); font-size: .7rem; opacity: .5; border-color: rgba(255,255,255,.25); }
+
+/* talk: a thin glass strip */
+.talk { bottom: 20px; width: min(620px, 80vw); gap: .4rem; z-index: 5; }
+.talk input { padding: .6rem 1rem; font-size: .98rem; color: #fffaf0;
+  background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.18);
+  backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+.talk input::placeholder { color: rgba(255,250,240,.55); }
+.talk input:focus { outline: none; border-color: rgba(255,217,138,.7); background: rgba(255,255,255,.12); }
+.talk button { background: none; color: #ffd98a; padding: 0 .9rem; font-family: var(--serif); font-size: 1.05rem; }
+.talk .mic { display: inline-flex; align-items: center; gap: .45rem; white-space: nowrap; background: none; border: 0;
+  color: rgba(255,250,240,.75); font-family: var(--sans); font-size: .8rem; font-weight: 500; letter-spacing: .02em; padding: 0 .6rem; }
+.talk .mic .dot { width: 8px; height: 8px; border-radius: 50%; background: rgba(255,255,255,.35); }
+.talk .mic.on .dot { background: #8fdf6a; box-shadow: 0 0 10px #8fdf6a; }
+.talk .mic.talking { background: none; border: 0; box-shadow: none; color: #ffd98a; }
+.talk .mic.talking .dot { background: #ff5a4a; box-shadow: 0 0 12px #ff5a4a; animation: pulse .8s infinite alternate; }
+.talk .mic.on, .talk .mic.talking { border: 0; box-shadow: none; }
+@keyframes pulse { to { transform: scale(1.4); } }
+
+/* small chrome */
+.steps { top: 16px; gap: 6px; }
+.steps span { width: 22px; height: 3px; }
+.look-toggle { background: none; border: 0; color: rgba(255,250,240,.6); text-shadow: 0 1px 3px rgba(0,0,0,.6); }
+.look-toggle:hover { color: #fffaf0; }
+
+/* arrival: a title card with no card */
+.arrival { background: none; border: 0; backdrop-filter: none; top: 22%; text-shadow: 0 2px 6px rgba(0,0,0,.7), 0 0 40px rgba(0,0,0,.5); }
+.arrival h2 { font-size: 3.6rem; letter-spacing: .01em; }
+.arrival p { font-size: 1.3rem; max-width: 34ch; margin: 0 auto; color: #fff4e0; }
+
+/* finale: glass, not a box */
+.finale { background: rgba(20,14,10,.45); border: 1px solid rgba(255,217,138,.25);
+  backdrop-filter: blur(16px) saturate(1.2); -webkit-backdrop-filter: blur(16px) saturate(1.2); }
+
+@media (max-width: 760px) {
+  .subs { top: auto; bottom: 66px; width: calc(100vw - 24px); }
+  .subs .said { font-size: 1.2rem; }
+  .action { top: 34px; }
+  .action .todo, .action .question { font-size: 1.25rem; }
+  .action button, .action .answers button { font-size: 1rem; padding: .5rem 1rem; }
+  .arrival h2 { font-size: 2.4rem; }
+}
+.status { top: auto; bottom: 84px; z-index: 5; font-style: italic; }
+.action .todo.small, .action p.small { font-family: var(--serif); font-style: italic; font-size: 1.05rem; color: rgba(255,250,240,.72); margin: 0 !important; }
+.arrival p { max-width: 42ch; font-size: 1.4rem; }
+/* A question sits low, like dialogue choices, just above the subtitles. */
+.action.asking { top: auto; bottom: 150px; }
+.action.asking .question { font-size: 1.45rem; margin-bottom: .55rem; }
+@media (max-width: 760px) { .action.asking { bottom: 130px; } }
+.subs .said { font-size: 1.5rem; }
+.action.asking { bottom: 196px; }
+.action.asking .question { font-size: 1.3rem; color: rgba(255,250,240,.85); }

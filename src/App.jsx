@@ -184,7 +184,7 @@ function LookToggle() {
   return (
     <button className="look-toggle" onClick={() => { nextLook(); track('euclid_look', { from: 'game' }) }}
       title="Change how Euclid looks">
-      Euclid: {lookLabel(look)} <span aria-hidden>⟳</span>
+      {lookLabel(look)} <span aria-hidden>⟳</span>
     </button>
   )
 }
@@ -379,9 +379,10 @@ function EuclidWindow({ e, quiet }) {
           {e.status === 'waking' ? 'Euclid is coming…' : e.status === 'error' ? `Euclid could not come: ${e.line}` : e.status === 'closed' ? 'Euclid has gone.' : ''}
         </div>
       )}
+      {!quiet && <div className="scrim" />}
       {!quiet && <div className="subs">
-        {e.status === 'live' && e.line && <p className="said"><span>Euclid</span>{tail(e.line)}</p>}
-        {e.you && <p className="you">You: {tail(e.you, 120)}</p>}
+        {e.status === 'live' && e.line && <p className="said" key={e.line.slice(0, 24)}>{tail(e.line)}</p>}
+        {e.you && <p className="you">you: {tail(e.you, 120)}</p>}
       </div>}
     </>
   )
@@ -427,7 +428,7 @@ function ActionCard({ s }) {
   const info = base.then && acted && you !== seen.current.you ? base.then : base
   if (s.beat === 'done') return null
   return (
-    <div className="action">
+    <div className={`action ${acted && info.question ? 'asking' : ''}`}>
       {!acted ? (
         <>
           <p className="todo">{info.todo}</p>
@@ -435,14 +436,12 @@ function ActionCard({ s }) {
         </>
       ) : info.question ? (
         <>
-          <p className="asks">Euclid asks</p>
           <p className="question" key={info.question}>{info.question}</p>
           {info.answers ? (
             <div className="answers">
               {info.answers.map(a => <button key={a} onClick={() => euclid.say(a)}>{a}</button>)}
             </div>
-          ) : null}
-          <p className="todo small">{info.answers ? 'Pick one, or answer him in your own words.' : 'Answer him out loud, in your own words.'}</p>
+          ) : <p className="hint">answer him out loud</p>}
         </>
       ) : null}
       {DEV && <button className="dev" onClick={proof.devSkip}>dev: skip ▸</button>}
@@ -531,7 +530,7 @@ function TalkBar() {
       window.removeEventListener('blur', blur)
     }
   }, [])
-  const label = !euclid.micEnabled() ? '⌨ Typing' : talking ? '🎙 Listening…' : euclid.PUSH_TO_TALK ? (mic ? '🎙 Mic open' : '🎙 Hold Space to talk') : mic ? '🎙 Listening' : '🎙 Muted'
+  const label = !euclid.micEnabled() ? 'Typing' : talking ? 'Listening…' : euclid.PUSH_TO_TALK ? (mic ? 'Mic open' : 'Hold Space to talk') : mic ? 'Listening' : 'Muted'
   return (
     <form
       className="talk"
@@ -548,9 +547,9 @@ function TalkBar() {
         onClick={() => !talking && setMic(euclid.toggleMic())}
         title={euclid.PUSH_TO_TALK ? 'Hold Space to talk, or click to leave the mic open' : mic ? 'Mute your microphone' : 'Unmute'}
       >
-        {label}
+        <i className="dot" />{label}
       </button>
-      <input ref={input} value={text} onChange={e => setText(e.target.value)} placeholder="…or type to Euclid" />
+      <input ref={input} value={text} onChange={e => setText(e.target.value)} placeholder="or type to Euclid…" />
       <button type="submit">Say</button>
     </form>
   )

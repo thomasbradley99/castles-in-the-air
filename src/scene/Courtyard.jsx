@@ -464,6 +464,24 @@ const isPrime = n => n > 1 && factorSmall(n).length === 1
 const APPEAR = 6.5 // seconds for all hundred to appear
 const TALLY_AT = 7.2
 
+
+// A soft-edged smoke panel, so the floating numbers have something dark behind
+// them without a hard rectangle.
+let softTex
+function softEdge() {
+  if (softTex) return softTex
+  const c = document.createElement('canvas')
+  c.width = c.height = 256
+  const g = c.getContext('2d')
+  g.filter = 'blur(18px)'
+  g.fillStyle = '#0a0c1c'
+  g.fillRect(30, 30, 196, 196)
+  g.fillRect(30, 30, 196, 196)
+  softTex = new THREE.CanvasTexture(c)
+  softTex.colorSpace = THREE.SRGBColorSpace
+  return softTex
+}
+
 export function NumberGrid() {
   const s = useProof()
   const group = useRef()
@@ -481,13 +499,13 @@ export function NumberGrid() {
       c.scale.setScalar(ease(a) * fade)
       c.visible = a > 0
     })
-    if (glow.current) glow.current.opacity = 0.88 * fade
+    if (glow.current) glow.current.opacity = 0.95 * fade
   })
   return (
     <group ref={group} position={GRID.toArray()}>
       <mesh position={[0, 0, -0.03]}>
-        <planeGeometry args={[SP * 10 + 0.3, SP * 10 + 0.55]} />
-        <meshBasicMaterial ref={glow} color="#12172f" transparent opacity={0.88} depthWrite={false} />
+        <planeGeometry args={[SP * 10 + 1.2, SP * 10 + 1.4]} />
+        <meshBasicMaterial ref={glow} map={softEdge()} toneMapped={false} transparent opacity={0.95} depthWrite={false} />
       </mesh>
       <Text font={fontUrl} position={[0, SP * 5 + 0.08, 0]} fontSize={0.13} color={GOLD} letterSpacing={0.12} outlineWidth={0.003} outlineColor={INK}>
         THE FIRST HUNDRED NUMBERS
@@ -546,8 +564,8 @@ function Tally() {
   return (
     <group ref={all} position={[TALLY.x - GRID.x, TALLY.y - GRID.y, 0]}>
       <mesh position={[(BARS.length * W) / 2 - W / 2, 0.95, -0.03]}>
-        <planeGeometry args={[BARS.length * W + 0.3, 2.75]} />
-        <meshBasicMaterial color="#12172f" transparent opacity={0.88} depthWrite={false} />
+        <planeGeometry args={[BARS.length * W + 1.1, 3.5]} />
+        <meshBasicMaterial map={softEdge()} toneMapped={false} transparent opacity={0.95} depthWrite={false} />
       </mesh>
       <Text font={fontUrl} position={[(BARS.length * W) / 2 - W / 2, 2.15, 0]} fontSize={0.12} color={GOLD} letterSpacing={0.08} outlineWidth={0.003} outlineColor={INK} textAlign="center" maxWidth={2.6}>
         {'PRIMES IN EACH HUNDRED'}
