@@ -11,7 +11,8 @@ import EuclidGame from './EuclidGame.jsx'
 import EuclidOriginal from './Euclid.jsx'
 import { useLook } from '../euclid/look.js'
 import { Burst, Dust, GOLD, INK, Jewel, JewelLights, Motes, primeColor } from './Gems.jsx'
-import { haloTexture, marbleTexture, stoneTexture, tileTexture, woodTexture } from './textures.js'
+import { stoneTexture, woodTexture } from './textures.js'
+import Courtyard, { CourtGems, NumberGrid, QEDKey } from './Courtyard.jsx'
 
 const useProof = () => useSyncExternalStore(proof.subscribe, proof.getState)
 
@@ -21,6 +22,9 @@ const SQUARE = w => w * w
 const IMPACT = 0.42
 const sinceStrike = () => (Date.now() - proof.getState().struckAt) / 1000
 const clamp01 = t => Math.min(1, Math.max(0, t))
+// Inside the door: the ghostly, pretend copy of the courtyard.
+const GHOST_BEATS = ['shelf', 'one', 'test', 'pearl', 'escape']
+const isGhost = s => GHOST_BEATS.includes(s.beat)
 
 function useHighlight(target) {
   const h = useProof().highlight
@@ -53,8 +57,13 @@ function CameraRig() {
     const fov = aspect >= 1.2 ? 55 : Math.min(88, (2 * Math.atan(0.72 / aspect) * 180) / Math.PI)
     if (Math.abs(camera.fov - fov) > 0.1) { camera.fov = fov; camera.updateProjectionMatrix() }
     let pos, at
-    if (s.beat === 'door') { const dx = aspect < 1 ? -0.75 : 0; pos = [dx, 1.75, 5.7]; at = [dx, 1.85, 0] }
-    else if (s.beat === 'done') { pos = [0, 1.55, 1.6]; at = [0, 1.3, -1.6] }
+    if (s.beat === 'courtyard' || s.beat === 'line') {
+      if (aspect < 1) { pos = [0.6, 2.3, 9.6]; at = [0.6, 1.7, -0.4] }
+      else { pos = [0.35, 1.85, 6.2]; at = [0.35, 1.35, -0.6] }
+    }
+    else if (s.beat === 'door' && s.done.door) { pos = [0, 1.62, 0.7]; at = [0, 1.6, -3] }
+    else if (s.beat === 'door') { const dx = aspect < 1 ? -0.5 : 0; pos = [dx, 2.0, aspect < 1 ? 8.5 : 7.0]; at = [dx, 2.05, 0] }
+    else if (s.beat === 'done') { pos = aspect < 1 ? [0.85, 1.8, -3.4] : [0.85, 1.75, -5.3]; at = [0.85, 1.75, -9] }
     else if (aspect < 1) { pos = [-0.1, 2.0, 1.4]; at = [-0.35, 1.25, -6.5] }
     else { pos = [1.25, 1.95, -0.3]; at = [-0.85, 1.2, -6.5] }
     const k = 1 - Math.exp(-dt * 1.6)
@@ -90,69 +99,79 @@ function CameraRig() {
   return null
 }
 
-// ── The cloister door ─────────────────────────────────────────────────────
+// ── Euclid's door ─────────────────────────────────────────────────────────
 
+// He conjures it: a free-standing doorway rises out of the flagstones. Through
+// it lies the pretend world.
+const RISE = 1.8
 function Door() {
   const s = useProof()
+  const rise = useRef()
   const hinge = useRef()
   const glow = useHighlight('door')
   const plaque = useRef()
-  const stone = useMemo(() => stoneTexture([38, 44, 82], [2.2, 2.4]), [])
-  const tiles = useMemo(() => tileTexture([24, 28, 52], [33, 38, 68], [5, 3.3]), [])
+  const portal = useRef()
   const wood = useMemo(() => woodTexture(), [])
   useFrame(({ clock }, dt) => {
+    const since = (Date.now() - s.beatAt) / 1000
+    rise.current.position.y = -3.9 * (1 - ease(clamp01(since / RISE)))
     const target = s.done.door ? -1.9 : 0
     hinge.current.rotation.y += (target - hinge.current.rotation.y) * (1 - Math.exp(-dt * 2.5))
-    const waiting = s.beat === 'door' && !s.done.door
-    plaque.current.emissiveIntensity = 0.25 + glow.current * 0.9 + (waiting ? 0.15 + 0.12 * Math.sin(clock.elapsedTime * 2.5) : 0)
+    const waiting = !s.done.door
+    plaque.current.emissiveIntensity = 0.08 + glow.current * 0.7 + (waiting ? 0.06 + 0.06 * Math.sin(clock.elapsedTime * 2.5) : 0)
+    portal.current.uniforms.t.value = clock.elapsedTime
   })
-  const wallMat = <meshStandardMaterial map={stone} roughness={0.95} />
+  const pierMat = <meshStandardMaterial color="#e2cc9c" roughness={0.85} />
   const gold = { color: '#d9ae52', metalness: 0.85, roughness: 0.3, emissive: '#6b4a12', emissiveIntensity: 0.35 }
   return (
     <group>
-      {/* the wall: dressed stone, with a doorway */}
-      <mesh position={[-3.6, 3, 0]}><boxGeometry args={[5.6, 6, 0.5]} />{wallMat}</mesh>
-      <mesh position={[3.6, 3, 0]}><boxGeometry args={[5.6, 6, 0.5]} />{wallMat}</mesh>
-      <mesh position={[0, 4.55, 0]}><boxGeometry args={[1.6, 2.9, 0.5]} />{wallMat}</mesh>
-      {/* a moulded arch and two pilasters frame the door */}
-      {[-1.02, 1.02].map(x => (
-        <group key={x} position={[x, 0, 0.3]}>
-          <mesh position={[0, 1.55, 0]}><boxGeometry args={[0.32, 3.1, 0.16]} /><meshStandardMaterial map={stone} color="#c9cbe0" roughness={0.9} /></mesh>
-          <mesh position={[0, 3.12, 0]}><boxGeometry args={[0.42, 0.12, 0.22]} /><meshStandardMaterial {...gold} /></mesh>
-          <mesh position={[0, 0.07, 0]}><boxGeometry args={[0.42, 0.14, 0.22]} /><meshStandardMaterial {...gold} /></mesh>
-        </group>
-      ))}
-      <mesh position={[0, 3.12, 0.3]}><torusGeometry args={[1.02, 0.07, 12, 48, Math.PI]} /><meshStandardMaterial {...gold} /></mesh>
-      <mesh position={[0, 3.12, 0.26]}><circleGeometry args={[0.96, 48, 0, Math.PI]} /><meshStandardMaterial color="#141933" roughness={0.9} /></mesh>
-      <Text font={fontUrl} position={[0, 3.5, 0.3]} fontSize={0.085} color={GOLD} letterSpacing={0.2} outlineWidth={0.003} outlineColor={INK}>
-        REDUCTIO AD ABSURDUM
-      </Text>
-      {/* tiled floor */}
-      <mesh rotation-x={-Math.PI / 2} position={[0, 0, 4]}><planeGeometry args={[12, 8]} /><meshStandardMaterial map={tiles} roughness={0.55} metalness={0.15} /></mesh>
-      <mesh position={[0, 0.06, 0.6]}><boxGeometry args={[2.3, 0.12, 0.7]} /><meshStandardMaterial map={stone} color="#d0d2e8" roughness={0.9} /></mesh>
-      <Torch position={[-1.75, 2.05, 0.38]} />
-      <Torch position={[1.75, 2.05, 0.38]} />
-      <group ref={hinge} position={[-0.8, 0, 0.12]}>
-        <mesh position={[0.8, 1.55, 0]} onClick={proof.openDoor} onPointerOver={() => (document.body.style.cursor = 'pointer')} onPointerOut={() => (document.body.style.cursor = '')}>
-          <boxGeometry args={[1.6, 3.1, 0.1]} />
-          <meshStandardMaterial map={wood} roughness={0.75} />
-        </mesh>
-        {[0.55, 2.55].map(y => (
-          <mesh key={y} position={[0.8, y, 0.06]}><boxGeometry args={[1.6, 0.09, 0.02]} /><meshStandardMaterial color="#1c1d22" metalness={0.8} roughness={0.45} /></mesh>
+      <group ref={rise}>
+        {/* stone piers and a lintel */}
+        {[-1.32, 1.32].map(x => (
+          <mesh key={x} position={[x, 2.05, 0]}><boxGeometry args={[0.5, 4.1, 0.5]} />{pierMat}</mesh>
         ))}
-        {[0.55, 2.55].flatMap(y => [0.12, 1.48].map(x => (
-          <mesh key={`${x}${y}`} position={[x, y, 0.075]}><sphereGeometry args={[0.03, 10, 10]} /><meshStandardMaterial color="#2a2b30" metalness={0.9} roughness={0.3} /></mesh>
-        )))}
-        {/* the plaque */}
-        <mesh position={[0.8, 1.95, 0.065]}><boxGeometry args={[1.32, 0.5, 0.025]} /><meshStandardMaterial ref={plaque} color="#e8c46a" metalness={0.7} roughness={0.28} emissive="#a77a1c" /></mesh>
-        <mesh position={[0.8, 1.95, 0.06]}><boxGeometry args={[1.4, 0.58, 0.02]} /><meshStandardMaterial color="#8a6420" metalness={0.8} roughness={0.35} /></mesh>
-        <Text font={fontUrl} position={[0.8, 1.95, 0.08]} fontSize={0.088} color="#2b1a0b" textAlign="center" maxWidth={1.3} lineHeight={1.2} letterSpacing={0.02} anchorX="center" anchorY="middle">
-          {'SUPPOSE THERE ARE ONLY\nFINITELY MANY PRIMES'}
+        <mesh position={[0, 4.35, 0]}><boxGeometry args={[3.14, 0.5, 0.5]} />{pierMat}</mesh>
+        {/* a gold arch and pilasters frame the door */}
+        {[-1.02, 1.02].map(x => (
+          <group key={x} position={[x, 0, 0.3]}>
+            <mesh position={[0, 1.55, 0]}><boxGeometry args={[0.2, 3.1, 0.12]} /><meshStandardMaterial {...gold} /></mesh>
+          </group>
+        ))}
+        <mesh position={[0, 3.12, 0.3]}><torusGeometry args={[1.02, 0.06, 12, 48, Math.PI]} /><meshStandardMaterial {...gold} /></mesh>
+        <mesh position={[0, 3.12, 0.02]}><circleGeometry args={[1.1, 48, 0, Math.PI]} /><meshStandardMaterial color="#141933" roughness={0.9} /></mesh>
+        <mesh position={[0, 3.12, -0.02]} rotation-y={Math.PI}><circleGeometry args={[1.1, 48, 0, Math.PI]} /><meshStandardMaterial color="#141933" roughness={0.9} /></mesh>
+        <Text font={fontUrl} position={[0, 3.5, 0.3]} fontSize={0.085} color={GOLD} letterSpacing={0.2} outlineWidth={0.003} outlineColor={INK}>
+          REDUCTIO AD ABSURDUM
         </Text>
-        {/* iron ring handle */}
-        <mesh position={[1.38, 1.45, 0.09]}><torusGeometry args={[0.07, 0.013, 8, 24]} /><meshStandardMaterial color="#2a2b30" metalness={0.9} roughness={0.3} /></mesh>
+        {/* through the doorway: the pretend world, shimmering */}
+        <mesh position={[0, 1.55, 0.02]}>
+          <planeGeometry args={[1.62, 3.1]} />
+          <shaderMaterial ref={portal} toneMapped={false} uniforms={{ t: { value: 0 } }}
+            vertexShader="varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }"
+            fragmentShader="varying vec2 vUv; uniform float t; void main(){ vec2 p = vUv - 0.5; p.x *= 0.52; float r = length(p); float a = atan(p.y, p.x); float s = sin(a * 5.0 + r * 28.0 - t * 2.5) * 0.5 + 0.5; float core = smoothstep(0.55, 0.0, r); vec3 c = mix(vec3(0.12, 0.16, 0.45), vec3(0.75, 0.85, 1.6), s * core + core * 0.4); gl_FragColor = vec4(c, 1.0); }" />
+        </mesh>
+        <group ref={hinge} position={[-0.8, 0, 0.12]}>
+          <mesh position={[0.8, 1.55, 0]} onClick={proof.openDoor} onPointerOver={() => (document.body.style.cursor = 'pointer')} onPointerOut={() => (document.body.style.cursor = '')}>
+            <boxGeometry args={[1.6, 3.1, 0.1]} />
+            <meshStandardMaterial map={wood} roughness={0.75} />
+          </mesh>
+          {[0.55, 2.55].map(y => (
+            <mesh key={y} position={[0.8, y, 0.06]}><boxGeometry args={[1.6, 0.09, 0.02]} /><meshStandardMaterial color="#1c1d22" metalness={0.8} roughness={0.45} /></mesh>
+          ))}
+          {[0.55, 2.55].flatMap(y => [0.12, 1.48].map(x => (
+            <mesh key={`${x}${y}`} position={[x, y, 0.075]}><sphereGeometry args={[0.03, 10, 10]} /><meshStandardMaterial color="#2a2b30" metalness={0.9} roughness={0.3} /></mesh>
+          )))}
+          {/* the plaque */}
+          <mesh position={[0.8, 1.95, 0.065]}><boxGeometry args={[1.32, 0.5, 0.025]} /><meshStandardMaterial ref={plaque} color="#e8c46a" metalness={0.7} roughness={0.28} emissive="#a77a1c" /></mesh>
+          <mesh position={[0.8, 1.95, 0.06]}><boxGeometry args={[1.4, 0.58, 0.02]} /><meshStandardMaterial color="#8a6420" metalness={0.8} roughness={0.35} /></mesh>
+          <Text font={fontUrl} position={[0.8, 1.95, 0.08]} fontSize={0.094} color="#140a02" textAlign="center" maxWidth={1.3} lineHeight={1.2} letterSpacing={0.02} anchorX="center" anchorY="middle">
+            {'SUPPOSE THERE ARE ONLY\nFINITELY MANY PRIMES'}
+          </Text>
+          <mesh position={[1.38, 1.45, 0.09]}><torusGeometry args={[0.07, 0.013, 8, 24]} /><meshStandardMaterial color="#2a2b30" metalness={0.9} roughness={0.3} /></mesh>
+        </group>
       </group>
-      <Stars radius={30} depth={15} count={900} factor={3} saturation={0} fade speed={0.3} />
+      <Burst position={new THREE.Vector3(0, 0.3, 0.4)} color="#ffd98a" size={1.4} sparks={30} duration={1.6} delay={RISE - 0.2} />
+      <Dust count={30} scale={[3, 0.6, 1]} position={[0, 0.3, 0.4]} size={3} speed={0.6} color="#e9d6ae" />
     </group>
   )
 }
@@ -188,16 +207,6 @@ function GhostRoom() {
   const s = useProof()
   return (
     <group>
-      {/* polished dark floor that mirrors every glowing number */}
-      <mesh rotation-x={-Math.PI / 2} position={[0, 0.001, -20]}>
-        <planeGeometry args={[6.4, 40]} />
-        <MeshReflectorMaterial resolution={512} blur={[300, 80]} mixBlur={1} mixStrength={6} mirror={0.6} roughness={0.85} depthScale={0.6} minDepthThreshold={0.4} maxDepthThreshold={1.3} color="#141a33" metalness={0.4} />
-      </mesh>
-      <FloorInlay />
-      <mesh position={[-3.2, 2.5, -20]} rotation-y={Math.PI / 2}><planeGeometry args={[40, 5]} /><meshStandardMaterial color="#1b2142" roughness={0.9} side={THREE.DoubleSide} /></mesh>
-      <mesh position={[3.2, 2.5, -20]} rotation-y={-Math.PI / 2}><planeGeometry args={[40, 5]} /><meshStandardMaterial color="#1b2142" roughness={0.9} side={THREE.DoubleSide} /></mesh>
-      <Colonnade />
-      <Stars radius={45} depth={25} count={1500} factor={3} saturation={0} fade speed={0.3} />
       <Shelf />
       <Billboard position={[-2.1, 3.05, -4.2]}>
         <Text font={fontUrl} fontSize={0.21} color={GOLD} letterSpacing={0.04} outlineWidth={0.006} outlineColor={INK}>Primes (All Of Them)</Text>
@@ -217,42 +226,6 @@ function GhostRoom() {
       {s.done.one && <Burst key="one" position={HAND} color="#40f0dc" size={1.1} sparks={34} />}
       {s.done.pearl && <Burst key="pearl" position={HAND} color="#7ff8ea" size={1.15} sparks={40} duration={1.3} delay={IMPACT} />}
       {s.done.pearl && s.beat === 'pearl' && <Hammer />}
-    </group>
-  )
-}
-
-// Slender columns down both sides, gold-capped, fading into the fog.
-function Colonnade() {
-  const zs = useMemo(() => Array.from({ length: 13 }, (_, k) => -1.2 - k * 3), [])
-  return (
-    <group>
-      {zs.flatMap(z => [-2.95, 2.95].map(x => (
-        <group key={`${x}${z}`} position={[x, 0, z]}>
-          <mesh position={[0, 2.5, 0]}><cylinderGeometry args={[0.13, 0.16, 5, 16]} /><meshStandardMaterial color="#262d55" roughness={0.6} metalness={0.2} /></mesh>
-          <mesh position={[0, 0.06, 0]}><boxGeometry args={[0.42, 0.12, 0.42]} /><meshStandardMaterial color="#2b335e" /></mesh>
-          <mesh position={[0, 3.6, 0]} rotation-x={Math.PI / 2}><torusGeometry args={[0.17, 0.025, 8, 24]} /><meshStandardMaterial color="#c9a24a" emissive="#c98a1c" emissiveIntensity={0.6} metalness={0.8} roughness={0.3} /></mesh>
-          <mesh position={[0, 0.5, 0]} rotation-x={Math.PI / 2}><torusGeometry args={[0.165, 0.02, 8, 24]} /><meshStandardMaterial color="#c9a24a" emissive="#c98a1c" emissiveIntensity={0.4} metalness={0.8} roughness={0.3} /></mesh>
-        </group>
-      )))}
-    </group>
-  )
-}
-
-// Thin gold lines set into the floor: a long axis with circles, like a
-// geometer's drawing scratched into marble.
-function FloorInlay() {
-  const mat = <meshBasicMaterial color="#b8913c" transparent opacity={0.35} toneMapped={false} />
-  return (
-    <group position={[0, 0.004, 0]}>
-      <mesh rotation-x={-Math.PI / 2} position={[0.35, 0, -20]}><planeGeometry args={[0.025, 40]} />{mat}</mesh>
-      <mesh rotation-x={-Math.PI / 2} position={[-2.0, 0, -20]}><planeGeometry args={[0.02, 40]} />{mat}</mesh>
-      <mesh rotation-x={-Math.PI / 2} position={[2.4, 0, -20]}><planeGeometry args={[0.02, 40]} />{mat}</mesh>
-      {[-3.6, -9.6, -15.6, -21.6].map(z => (
-        <group key={z}>
-          <mesh rotation-x={-Math.PI / 2} position={[0.35, 0, z]}><ringGeometry args={[1.0, 1.025, 96]} />{mat}</mesh>
-          <mesh rotation-x={-Math.PI / 2} position={[0.35, 0, z]}><ringGeometry args={[0.618, 0.638, 96]} />{mat}</mesh>
-        </group>
-      ))}
     </group>
   )
 }
@@ -901,95 +874,44 @@ function ExitDoor() {
   )
 }
 
-// ── The sunlit room ───────────────────────────────────────────────────────
-
-function SunRoom() {
-  const medal = useRef()
-  const rays = useRef()
-  const marble = useMemo(() => marbleTexture([4, 4]), [])
-  const pillar = useMemo(() => marbleTexture([1, 2]), [])
-  const haloTex = useMemo(() => haloTexture(), [])
-  const cols = useMemo(() => Array.from({ length: 9 }, (_, k) => {
-    const a = Math.PI * (0.08 + (k / 8) * 0.84)
-    return [Math.cos(a) * 3.4, -Math.sin(a) * 2.6 - 0.6]
-  }), [])
-  useFrame(({ clock }) => {
-    const t = clock.elapsedTime
-    medal.current.rotation.y = Math.sin(t * 0.6) * 0.3
-    medal.current.position.y = 1.5 + Math.sin(t * 1.2) * 0.03
-    if (rays.current) rays.current.scale.setScalar(1 + Math.sin(t * 1.4) * 0.04)
-  })
-  const gold = { color: '#d9ae52', metalness: 0.85, roughness: 0.28, emissive: '#6b4a12', emissiveIntensity: 0.3 }
-  return (
-    <group position={[0, 0, -1.6]}>
-      <mesh rotation-x={-Math.PI / 2} position={[0, 0, -1]}>
-        <planeGeometry args={[14, 12]} />
-        <MeshReflectorMaterial map={marble} resolution={512} blur={[200, 60]} mixBlur={1} mixStrength={1.2} mirror={0.3} roughness={0.7} color="#bfae90" metalness={0.1} />
-      </mesh>
-      {/* a half-ring of marble columns, gold-capped */}
-      {cols.map(([x, z], k) => (
-        <group key={k} position={[x, 0, z]}>
-          <mesh position={[0, 2.2, 0]}><cylinderGeometry args={[0.17, 0.2, 4.4, 20]} /><meshStandardMaterial map={pillar} color="#efe3cc" roughness={0.6} /></mesh>
-          <mesh position={[0, 4.45, 0]}><boxGeometry args={[0.52, 0.14, 0.52]} /><meshStandardMaterial {...gold} /></mesh>
-          <mesh position={[0, 0.07, 0]}><boxGeometry args={[0.5, 0.14, 0.5]} /><meshStandardMaterial map={pillar} /></mesh>
-        </group>
-      ))}
-      {/* pedestal and cushion */}
-      <mesh position={[0, 0.48, 0]}><cylinderGeometry args={[0.3, 0.38, 0.96, 32]} /><meshStandardMaterial map={pillar} color="#d6cab2" roughness={0.5} /></mesh>
-      <mesh position={[0, 0.98, 0]}><cylinderGeometry args={[0.42, 0.42, 0.06, 32]} /><meshStandardMaterial {...gold} /></mesh>
-      <mesh position={[0, 1.06, 0]} scale={[1, 0.28, 1]}><sphereGeometry args={[0.4, 32, 16]} /><meshPhysicalMaterial color="#8e1b2b" roughness={0.85} sheen={1} sheenColor="#ff8aa0" /></mesh>
-      {/* a soft halo behind the medal */}
-      <mesh ref={rays} position={[0, 1.5, -0.25]}>
-        <circleGeometry args={[1.1, 64]} />
-        <meshBasicMaterial color="#fff2c8" transparent opacity={0.35} depthWrite={false} blending={THREE.AdditiveBlending} alphaMap={haloTex} />
-      </mesh>
-      <group ref={medal} position={[0, 1.5, 0]}>
-        <mesh rotation-x={Math.PI / 2}>
-          <cylinderGeometry args={[0.44, 0.44, 0.06, 64]} />
-          <meshPhysicalMaterial color="#ffd36b" metalness={0.55} roughness={0.25} clearcoat={1} envMapIntensity={1.2} emissive="#b07a1a" emissiveIntensity={0.45} />
-        </mesh>
-        <mesh position={[0, 0, 0.032]}><torusGeometry args={[0.39, 0.012, 8, 64]} /><meshStandardMaterial color="#8a5a10" metalness={0.9} roughness={0.3} /></mesh>
-        <Text font={fontUrl} position={[0, 0, 0.034]} fontSize={0.075} color="#2e1800" textAlign="center" maxWidth={0.66} lineHeight={1.18} anchorX="center" anchorY="middle">
-          {'There are\ninfinitely many\nprime numbers.'}
-        </Text>
-        {/* every prime, circling it for ever */}
-        <group scale={1}><Motes count={48} radius={0.72} size={0.02} /></group>
-      </group>
-      <directionalLight position={[3, 6, 4]} intensity={1.1} color="#fff0d0" />
-      <spotLight position={[0, 4, 3]} angle={0.35} penumbra={0.8} intensity={10} color="#fff3d6" distance={10} />
-      <Dust count={90} scale={[6, 4, 4]} position={[0, 2, -0.5]} size={3} speed={0.3} color="#ffe6a8" />
-    </group>
-  )
-}
-
 // ── The whole stage ───────────────────────────────────────────────────────
 
 function Atmosphere() {
   const s = useProof()
-  const sun = s.beat === 'done'
+  const ghost = isGhost(s)
   const breaking = s.beat === 'escape'
   const red = useRef()
   const amb = useRef()
   useFrame(({ clock }) => {
     if (red.current) red.current.intensity = breaking ? 2 + Math.sin(Date.now() / 90) * 1.5 : 0
-    if (amb.current && !sun) {
+    if (amb.current && ghost) {
       const t = clock.elapsedTime
       const dip = Math.max(0, Math.sin(t * 13) * Math.sin(t * 2.3) * Math.sin(t * 0.7))
-      amb.current.intensity = (s.beat === 'door' ? 0.35 : 0.55) * (1 - strainOf(s) * 0.35 * dip)
+      amb.current.intensity = 0.55 * (1 - strainOf(s) * 0.35 * dip)
     }
   })
-  const bg = sun ? '#e9cf9c' : '#0f1329'
+  if (!ghost) {
+    // the real courtyard: a warm afternoon
+    return (
+      <>
+        <color attach="background" args={['#d9b07c']} />
+        <fog attach="fog" args={['#d6c3a2', 28, 95]} />
+        <ambientLight intensity={0.35} color="#fff3dc" />
+        <hemisphereLight args={['#cfe0ff', '#a3845a', 1.0]} />
+        <directionalLight position={[-8, 12, 7]} intensity={2.3} color="#ffe2b8" />
+        <directionalLight position={[6, 4, -10]} intensity={0.5} color="#ffd0a0" />
+      </>
+    )
+  }
+  const bg = '#0f1329'
   return (
     <>
       <color attach="background" args={[bg]} />
-      {!sun && <fog attach="fog" args={[bg, s.beat === 'door' ? 6 : 5, s.beat === 'door' ? 30 : 24]} />}
-      <ambientLight ref={amb} intensity={sun ? 0.45 : 1.1} color={sun ? '#fff3dc' : '#c9d2ff'} />
-      <directionalLight position={[2, 6, 4]} intensity={sun ? 0.4 : s.beat === 'door' ? 0.25 : 1.1} color={sun ? '#ffffff' : '#ffe6c4'} />
-      {!sun && s.beat !== 'door' && <>
-        <hemisphereLight args={['#7d8cff', '#1a1430', 0.5]} />
-        <spotLight position={[2.2, 5, -1.5]} angle={0.6} penumbra={0.9} intensity={30} color="#ffd9a8" distance={12} />
-      </>}
-      {s.beat === 'door' && <><hemisphereLight args={['#8d9cff', '#1a1430', 0.45]} /><spotLight position={[0, 4.5, 4.5]} angle={0.5} penumbra={0.9} intensity={18} color="#cfd8ff" distance={12} /></>}
+      <fog attach="fog" args={[bg, 6, 34]} />
+      <ambientLight ref={amb} intensity={0.55} color="#c9d2ff" />
+      <directionalLight position={[2, 6, 4]} intensity={1.1} color="#ffe6c4" />
+      <hemisphereLight args={['#7d8cff', '#1a1430', 0.5]} />
+      <spotLight position={[2.2, 5, -1.5]} angle={0.6} penumbra={0.9} intensity={30} color="#ffd9a8" distance={12} />
       <pointLight ref={red} position={[0, 3, -4]} color="#ff4422" distance={14} />
     </>
   )
@@ -998,14 +920,18 @@ function Atmosphere() {
 export default function Room() {
   const s = useProof()
   const look = useLook()
+  const ghost = isGhost(s)
   return (
-    <Canvas camera={{ position: [0, 1.6, 4.4], fov: 55 }} dpr={[1, 2]}>
+    <Canvas camera={{ position: [0, 2, 6.7], fov: 55 }} dpr={[1, 2]}>
       <Atmosphere />
       <JewelLights />
       <CameraRig />
-      {s.beat !== 'done' && <Door />}
-      {s.beat !== 'done' && s.done.door && <GhostRoom />}
-      {s.beat === 'done' && <SunRoom />}
+      <Courtyard ghost={ghost} />
+      {(s.beat === 'courtyard' || s.beat === 'line') && <CourtGems />}
+      {(s.beat === 'line' || s.beat === 'door') && <NumberGrid />}
+      {s.beat === 'door' && <Door />}
+      {ghost && <GhostRoom />}
+      {s.beat === 'done' && <QEDKey at={s.beatAt} position={EXIT.toArray()} />}
       <Demo />
       {s.started && (look === 'original' ? <EuclidOriginal /> : <EuclidGame look={look} />)}
       <EffectComposer>
@@ -1029,7 +955,7 @@ function Demo() {
     ref.current.visible = a > 0.01
   })
   if (!d) return null
-  const pos = s.beat === 'done' ? [1.3, 2.1, -1.8] : s.beat === 'door' ? [1.6, 2.6, 1.5] : [1.7, 2.45, -4.6]
+  const pos = s.beat === 'done' ? [-0.6, 2.3, -7.5] : isGhost(s) ? [1.7, 2.45, -4.6] : [1.6, 2.6, 1.5]
   const lines = [
     `${d.primes.join(' × ')} = ${d.product}`,
     `+ 1 = ${d.n}`,

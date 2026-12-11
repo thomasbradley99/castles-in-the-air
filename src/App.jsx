@@ -20,7 +20,7 @@ export default function App() {
     <div className="stage">
       <Room />
       {!s.started ? <Title /> : <Hud s={s} />}
-      {s.flashAt > 0 && <div className="flash" key={s.flashAt} />}
+      {s.flashAt > 0 && <div className={`flash ${s.flash || ''}`} key={s.flashAt} />}
       <TipThanks />
     </div>
   )
@@ -349,6 +349,7 @@ function Hud({ s }) {
   }, [s.beat])
   return (
     <>
+      <Arrival />
       <EuclidWindow e={s.euclid} quiet={finale} />
       <Steps beat={s.beat} />
       <ActionCard s={s} />
@@ -386,7 +387,24 @@ function EuclidWindow({ e, quiet }) {
   )
 }
 
-const STEP_ORDER = ['door', 'shelf', 'one', 'test', 'pearl', 'escape']
+// The opening card: where you are, and whose world this is.
+function Arrival() {
+  const [on, setOn] = useState(true)
+  useEffect(() => {
+    const t = setTimeout(() => setOn(false), 9000)
+    return () => clearTimeout(t)
+  }, [])
+  if (!on) return null
+  return (
+    <div className="arrival" onClick={() => setOn(false)}>
+      <span className="tag">Castles in the Air</span>
+      <h2>The Courtyard</h2>
+      <p>A world of mathematics dreamed up by John Longley, Professor at the University of Edinburgh: about proof, incompleteness, and progress without end.</p>
+    </div>
+  )
+}
+
+const STEP_ORDER = ['courtyard', 'line', 'door', 'shelf', 'one', 'test', 'pearl', 'escape']
 
 function Steps({ beat }) {
   const at = STEP_ORDER.indexOf(beat)
@@ -414,7 +432,12 @@ function ActionCard({ s }) {
         <>
           <p className="asks">Euclid asks</p>
           <p className="question">{info.question}</p>
-          <p className="todo small">Answer him out loud, in your own words.</p>
+          {info.answers ? (
+            <div className="answers">
+              {info.answers.map(a => <button key={a} onClick={() => euclid.say(a)}>{a}</button>)}
+            </div>
+          ) : null}
+          <p className="todo small">{info.answers ? 'Pick one, or answer him in your own words.' : 'Answer him out loud, in your own words.'}</p>
         </>
       ) : null}
       {DEV && <button className="dev" onClick={proof.devSkip}>dev: skip ▸</button>}
@@ -450,6 +473,10 @@ function SpinButton({ s }) {
 
 function ActionButton({ s }) {
   switch (s.beat) {
+    case 'courtyard':
+      return <p className="todo small">Struck: {s.struck.length ? s.struck.join(', ') : 'none yet'}{s.struck.length < proof.COURT_STRIKES ? ` (try at least ${proof.COURT_STRIKES})` : ''}</p>
+    case 'line':
+      return null
     case 'door':
       return <button onClick={proof.openDoor}>🗝 Open the door</button>
     case 'shelf':
@@ -470,14 +497,36 @@ function ActionButton({ s }) {
 function TalkBar() {
   const [text, setText] = useState('')
   const [mic, setMic] = useState(euclid.micIsOn)
+  const [talking, setTalking] = useState(false)
   const input = useRef(null)
+  useEffect(() => euclid.onMic(() => { setMic(euclid.micIsOn()); setTalking(euclid.isTalking()) }), [])
   useEffect(() => {
-    const onKey = e => {
+    const typing = e => e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement
+    const down = e => {
       if (e.key === 'Enter' && document.activeElement !== input.current) input.current?.focus()
+      // Hold Space to talk (unless you're typing).
+      if (e.code === 'Space' && euclid.PUSH_TO_TALK && !typing(e)) {
+        e.preventDefault()
+        if (!e.repeat) euclid.pushToTalk(true)
+      }
     }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
+    const up = e => {
+      if (e.code === 'Space' && euclid.PUSH_TO_TALK && !typing(e)) {
+        e.preventDefault()
+        euclid.pushToTalk(false)
+      }
+    }
+    const blur = () => euclid.pushToTalk(false)
+    window.addEventListener('keydown', down)
+    window.addEventListener('keyup', up)
+    window.addEventListener('blur', blur)
+    return () => {
+      window.removeEventListener('keydown', down)
+      window.removeEventListener('keyup', up)
+      window.removeEventListener('blur', blur)
+    }
   }, [])
+  const label = !euclid.micEnabled() ? '⌨ Typing' : talking ? '🎙 Listening…' : euclid.PUSH_TO_TALK ? (mic ? '🎙 Mic open' : '🎙 Hold Space to talk') : mic ? '🎙 Listening' : '🎙 Muted'
   return (
     <form
       className="talk"
@@ -485,10 +534,16 @@ function TalkBar() {
         e.preventDefault()
         euclid.say(text)
         setText('')
+        input.current?.blur()
       }}
     >
-      <button type="button" className={`mic ${mic ? 'on' : ''}`} onClick={() => setMic(euclid.toggleMic())} title={mic ? 'Mute your microphone' : 'Unmute'}>
-        {mic ? '🎙 Listening' : '🎙 Muted'}
+      <button
+        type="button"
+        className={`mic ${mic ? 'on' : ''} ${talking ? 'talking' : ''}`}
+        onClick={() => !talking && setMic(euclid.toggleMic())}
+        title={euclid.PUSH_TO_TALK ? 'Hold Space to talk, or click to leave the mic open' : mic ? 'Mute your microphone' : 'Unmute'}
+      >
+        {label}
       </button>
       <input ref={input} value={text} onChange={e => setText(e.target.value)} placeholder="…or type to Euclid" />
       <button type="submit">Say</button>

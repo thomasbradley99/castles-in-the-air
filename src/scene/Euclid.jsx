@@ -268,9 +268,9 @@ export default function Euclid() {
   const sparkR = useRef()
 
   const st = useRef({
-    pos: MARKS.door.clone(),
+    pos: MARKS.courtyard.clone(),
     path: [],
-    goal: 'door',
+    goal: 'courtyard',
     yaw: 0,
     walk: 0,
     blinkAt: 2,
@@ -291,7 +291,7 @@ export default function Euclid() {
       m.goal = s.beat
     }
     // He waits for the door to open before walking through it.
-    const blocked = s.beat === 'door' || (!s.done.door && m.pos.z > 0.3)
+    const blocked = !s.done.door && m.pos.z > 0.3 && MARKS[s.beat].z < 0
     let walking = false
     if (m.path.length && !blocked) {
       const next = m.path[0]
@@ -404,7 +404,7 @@ export default function Euclid() {
   const showLine = s.started && line && s.euclid.status === 'live'
 
   return (
-    <group ref={root} position={MARKS.door.toArray()}>
+    <group ref={root} position={MARKS.courtyard.toArray()}>
       <group
         ref={body}
         onClick={e => {

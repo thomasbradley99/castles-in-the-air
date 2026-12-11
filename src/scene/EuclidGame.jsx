@@ -25,7 +25,7 @@ export default function EuclidGame({ look = 'sculpted' }) {
   const body = useRef()
   const spark = useRef()
   const [action, setAction] = useState('idle')
-  const st = useRef({ pos: MARKS.door.clone(), path: [], goal: 'door', yaw: 0, pokeAt: -99, level: 0, poked: false, aimYaw: null })
+  const st = useRef({ pos: MARKS.courtyard.clone(), path: [], goal: 'courtyard', yaw: 0, pokeAt: -99, level: 0, poked: false, aimYaw: null })
 
   useFrame(({ camera, clock }, dt) => {
     const t = clock.elapsedTime
@@ -40,7 +40,7 @@ export default function EuclidGame({ look = 'sculpted' }) {
       m.goal = s.beat
     }
     // He waits for the door to open before walking through it.
-    const blocked = s.beat === 'door' || (!s.done.door && m.pos.z > 0.3)
+    const blocked = !s.done.door && m.pos.z > 0.3 && MARKS[s.beat].z < 0
     let walking = false
     if (m.path.length && !blocked) {
       tmpV.subVectors(m.path[0], m.pos).setY(0)
@@ -104,7 +104,7 @@ export default function EuclidGame({ look = 'sculpted' }) {
   })
 
   return (
-    <group ref={root} position={MARKS.door.toArray()}>
+    <group ref={root} position={MARKS.courtyard.toArray()}>
       <group
         ref={body}
         onClick={e => {

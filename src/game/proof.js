@@ -1,12 +1,16 @@
-// The ghost room: Chapter 1's proof as a sequence of beats.
+// Chapter 1 as a sequence of beats. It opens in the real courtyard (what
+// primes are, and do they run out?), then goes through Euclid's door into a
+// ghostly copy of the courtyard where the proof happens.
 //
 // Each beat has an action Emily performs and a question Euclid asks. The code
 // decides when an action is done; Euclid decides when she understands, by
 // calling `advance`. He can't skip an action, and she can't skip his question.
 
-export const BEATS = ['door', 'shelf', 'one', 'test', 'pearl', 'escape', 'done']
+export const BEATS = ['courtyard', 'line', 'door', 'shelf', 'one', 'test', 'pearl', 'escape', 'done']
 
 export const BEAT_INFO = {
+  courtyard: { todo: 'Tap the gems by Euclid to strike them with your hammer.', question: 'Some gems refuse to break. What makes them special?' },
+  line: { todo: 'Watch Euclid lay out the first hundred numbers.', question: 'How many primes do you think there are?', answers: ['They run out eventually', 'They go on for ever', "I'm not sure"] },
   door: { todo: 'Open the door.', question: null },
   shelf: { todo: 'Hold the shelf to spin every prime together.', question: 'What numbers divide the orange number?' },
   one: { todo: 'Press your little black 1 onto it.', question: 'In our pretend world, could the turquoise number be prime?' },
@@ -21,11 +25,25 @@ export const SHELF_PRIMES = [
   101, 103, 107, 109, 113, 127, 131, 137, 139, 149, 151, 157, 163, 167, 173,
 ]
 
+// The gems in the courtyard, as in the book: 24 to 29, plus two more primes.
+export const COURT_GEMS = [24, 7, 25, 26, 29, 27, 28, 31]
+export const COURT_STRIKES = 4
+export const factorSmall = n => {
+  const out = []
+  for (let d = 2; d * d <= n; d++) while (n % d === 0) { out.push(d); n /= d }
+  if (n > 1) out.push(n)
+  return out
+}
+// How long the hundred numbers take to lay themselves out.
+export const LINE_SECONDS = 11
+
 const SPIN_SECONDS = 3.2
 
 const initial = () => ({
   started: false,
-  beat: 'door',
+  beat: 'courtyard',
+  beatAt: Date.now(),
+  struck: [],
   done: {},
   spin: 0,
   holding: false,
@@ -54,7 +72,7 @@ export const onStage = fn => { stageSink = fn }
 const stage = (text, opts) => stageSink(text, opts)
 
 export function start() {
-  set({ started: true })
+  set({ started: true, beatAt: Date.now() })
 }
 
 function markDone(beat) {
@@ -63,12 +81,37 @@ function markDone(beat) {
 
 // ── Emily's actions ──────────────────────────────────────────────────────
 
+export function strikeGem(n) {
+  if (!state.started || state.beat !== 'courtyard' || state.struck.includes(n)) return
+  const struck = [...state.struck, n]
+  set({ struck, lastStrike: { n, at: Date.now() } })
+  const pieces = factorSmall(n)
+  stage(pieces.length > 1
+    ? `Emily struck ${n} with her hammer and it split into ${pieces.join(' × ')}.`
+    : `Emily struck ${n} with her hammer and it would not break: it just rang, smooth and whole. ${n} is prime.`)
+  if (struck.length >= COURT_STRIKES && struck.some(k => factorSmall(k).length === 1)) {
+    markDone('courtyard')
+    stage(`That makes ${struck.length} gems struck. (Now ask your question about the gems that will not break.)`)
+  }
+}
+
+let lineTimer = null
+function layOutLine() {
+  clearTimeout(lineTimer)
+  lineTimer = setTimeout(() => {
+    if (state.beat !== 'line') return
+    markDone('line')
+    stage('The first hundred numbers now hang in the air, the twenty-five primes glowing among them. Beside them, a tally of primes in each hundred shrinks: 25 in the first hundred, 14 by the tenth, about 7 per hundred near a million, about 5 near a billion, about 2 near a billion billion, and a question mark beyond. (Now ask how many primes they think there are. Do not give the answer.)', { urgent: true })
+  }, LINE_SECONDS * 1000)
+}
+
 export function openDoor() {
   if (!state.started || state.beat !== 'door' || state.done.door) return
   markDone('door')
-  stage('Emily turned the key and opened the door. Inside: a long, ghostly room, and a shelf labelled "Primes (All Of Them)". (The room has moved on to the shelf step by itself: do not call advance. Now give her the plan of the whole proof in two or three sentences, then ask her to spin the shelf.)', { urgent: true })
-  // The door has no question: walk straight in.
-  setTimeout(() => state.beat === 'door' && goTo('shelf'), 1200)
+  stage('Emily opened the door and stepped through, into a ghostly copy of the courtyard: the same cloisters and castle, washed out and pale, and a long shelf labelled "Primes (All Of Them)". (The game has moved on to the shelf step by itself: do not call advance. Now give her the plan of the whole proof in two or three sentences, then ask her to spin the shelf.)', { urgent: true })
+  // The door has no question: walk straight through, in a flash.
+  setTimeout(() => state.beat === 'door' && set({ flashAt: Date.now(), flash: 'ghost' }), 900)
+  setTimeout(() => state.beat === 'door' && goTo('shelf'), 1800)
 }
 
 let spinTimer = null
@@ -120,8 +163,8 @@ export function strike() {
 export function turnKey() {
   if (!state.started || state.beat !== 'escape' || state.done.escape) return
   markDone('escape')
-  stage('Emily turned the black iron cross in the far door and stepped through into a small sunlit room. On a velvet cushion lies a gold medallion engraved: There are infinitely many prime numbers.', { urgent: true })
-  set({ flashAt: Date.now() })
+  stage('Emily turned the black iron cross in the far door and stepped through, back out into the real, sunlit courtyard. Behind her the door folds in on itself and becomes a key: a black iron cross with a gold medallion, engraved Q.E.D. and There are infinitely many prime numbers. (Say Q.E.D. and tell her the key is hers: proofs like this unlock the rest of the castle.)', { urgent: true })
+  set({ flashAt: Date.now(), flash: 'sun' })
   setTimeout(() => goTo('done'), 1000)
 }
 
@@ -135,7 +178,8 @@ export function poke() {
 // ── Euclid's tools ───────────────────────────────────────────────────────
 
 function goTo(beat) {
-  set({ beat, highlight: null })
+  set({ beat, beatAt: Date.now(), highlight: null })
+  if (beat === 'line') layOutLine()
 }
 
 export function advance(why) {
@@ -148,6 +192,12 @@ export function advance(why) {
   goTo(next)
   console.info('[advance]', beat, '→', next, why)
   const info = BEAT_INFO[next]
+  if (next === 'line') {
+    return 'Step opened: the first hundred numbers are now laying themselves out in the air, primes glowing. Say one short line while they appear, then wait: you will be told when they are all out.'
+  }
+  if (next === 'door') {
+    return 'You have conjured a door: it is rising out of the flagstones now, its plaque reading SUPPOSE THERE ARE ONLY FINITELY MANY PRIMES. Tell her: to be certain, we pretend the primes DO run out, and see that pretending break. Then she opens it.'
+  }
   if (next === 'escape') {
     return 'Contradiction reached! The ghost room is juddering and shaking apart, primes rolling off the shelf. Tell her: the supposition was impossible. Hand her the black iron cross (it is now in her hand) and urge her to get out through the far door.'
   }
@@ -191,6 +241,8 @@ export function highlight(target) {
 // For testing the ending without talking the whole way.
 export function devSkip() {
   const { beat } = state
+  if (beat === 'courtyard' && !state.done.courtyard) { for (const n of COURT_GEMS) if (!state.done.courtyard) strikeGem(n); return }
+  if (beat === 'line' && !state.done.line) { set({ beatAt: Date.now() - LINE_SECONDS * 1000 }); return markDone('line') }
   if (beat === 'door') return openDoor()
   if (!state.done[beat]) {
     if (beat === 'shelf') { markDone('shelf'); set({ spin: 1 }) }

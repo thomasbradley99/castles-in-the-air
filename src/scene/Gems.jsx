@@ -101,7 +101,7 @@ export function Motes({ count, radius = 0.95, size = 0.035, extra = null }) {
 }
 
 // A flash when a number is born: an expanding ring and a spray of sparks.
-export function Burst({ position, color = '#ffd27a', size = 1, sparks = 28, duration = 1.4, delay = 0 }) {
+export function Burst({ position, color = '#ffd27a', size = 1, sparks = 28, duration = 1.4, delay = 0, light: withLight = true }) {
   const ring = useRef()
   const ringMat = useRef()
   const bits = useRef([])
@@ -147,7 +147,7 @@ export function Burst({ position, color = '#ffd27a', size = 1, sparks = 28, dura
           <meshBasicMaterial color={hot} toneMapped={false} />
         </mesh>
       ))}
-      <pointLight ref={light} color={color} distance={6} />
+      {withLight && <pointLight ref={light} color={color} distance={6} />}
     </group>
   )
 }

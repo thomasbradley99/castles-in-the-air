@@ -9,6 +9,7 @@ import { track } from '../lib/analytics.js'
 let client = null
 const log = (name, args, result) => (console.info('[tool]', name, JSON.stringify(args), '→', result), result)
 let micOn = true
+let micAllowed = true
 
 let queue = []
 let queuedAt = 0
@@ -50,6 +51,7 @@ export async function wake({ mic = true } = {}) {
 
   client = createClient(body.sessionToken, { disableInputAudio: !mic })
   micOn = mic
+  micAllowed = mic
 
   // His hands. Registered before streaming so he can't call a tool we
   // haven't wired.
@@ -82,6 +84,10 @@ export async function wake({ mic = true } = {}) {
   client.addListener(AnamEvent.VIDEO_PLAY_STARTED, () => {
     track('euclid_live', { mic })
     proof.setEuclid({ status: 'live' })
+    // After his greeting: where she is, and what to do first.
+    queue.push('She has arrived in the sunlit courtyard. The Castle rises behind it; at your feet lie gems: 24, 25, 26, 27, 28, 29, 7 and 31. (Go on with step A: the others are inside the Castle, and first you must test her understanding. Then ask her to strike the gems.)')
+    queuedAt = Date.now()
+    lastVoiceAt = Date.now() + 4000 // let the greeting start first
   })
   client.addListener(AnamEvent.CONNECTION_CLOSED, (reason, details) => {
     client = null
@@ -123,6 +129,38 @@ export async function wake({ mic = true } = {}) {
     client.sendUserMessage(`[stage] ${text}`)
   }, 150)
   await client.streamToVideoElement('euclid-video')
+  // On a computer, the mic starts muted: hold Space to talk.
+  if (mic && PUSH_TO_TALK && client) {
+    client.muteInputAudio()
+    micOn = false
+    notify()
+  }
+}
+
+// Push to talk: on a keyboard device, hold Space to speak. (On phones the mic
+// stays open, as there is no Space bar.)
+export const PUSH_TO_TALK = typeof matchMedia !== 'undefined' && matchMedia('(hover: hover) and (pointer: fine)').matches
+let talking = false
+const micSubs = new Set()
+const notify = () => micSubs.forEach(fn => fn())
+export const onMic = fn => (micSubs.add(fn), () => micSubs.delete(fn))
+export const isTalking = () => talking
+export const micEnabled = () => !client || micAllowed
+
+export function pushToTalk(on) {
+  if (!client || !micAllowed || on === talking) return
+  talking = on
+  if (on) {
+    // You want to speak: he stops and listens.
+    if (streaming) client.interruptPersona()
+    streaming = false
+    client.unmuteInputAudio()
+    micOn = true
+  } else {
+    client.muteInputAudio()
+    micOn = false
+  }
+  notify()
 }
 
 export function say(text) {
@@ -136,9 +174,10 @@ export function say(text) {
 export const micIsOn = () => !!client && micOn
 
 export function toggleMic() {
-  if (!client) return micOn
+  if (!client || !micAllowed) return micOn
   micOn ? client.muteInputAudio() : client.unmuteInputAudio()
   micOn = !micOn
+  notify()
   return micOn
 }
 
