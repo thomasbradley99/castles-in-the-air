@@ -118,7 +118,7 @@ function Door() {
     const target = s.done.door ? -1.9 : 0
     hinge.current.rotation.y += (target - hinge.current.rotation.y) * (1 - Math.exp(-dt * 2.5))
     const waiting = !s.done.door
-    plaque.current.emissiveIntensity = 0.08 + glow.current * 0.7 + (waiting ? 0.06 + 0.06 * Math.sin(clock.elapsedTime * 2.5) : 0)
+    plaque.current.emissiveIntensity = 0.55 + glow.current * 0.35 + (waiting ? 0.06 + 0.06 * Math.sin(clock.elapsedTime * 2.5) : 0)
     portal.current.uniforms.t.value = clock.elapsedTime
   })
   const pierMat = <meshStandardMaterial color="#e2cc9c" roughness={0.85} />
@@ -162,9 +162,9 @@ function Door() {
             <mesh key={`${x}${y}`} position={[x, y, 0.075]}><sphereGeometry args={[0.03, 10, 10]} /><meshStandardMaterial color="#2a2b30" metalness={0.9} roughness={0.3} /></mesh>
           )))}
           {/* the plaque */}
-          <mesh position={[0.8, 1.95, 0.065]}><boxGeometry args={[1.32, 0.5, 0.025]} /><meshStandardMaterial ref={plaque} color="#e8c46a" metalness={0.7} roughness={0.28} emissive="#a77a1c" /></mesh>
+          <mesh position={[0.8, 1.95, 0.065]}><boxGeometry args={[1.32, 0.5, 0.025]} /><meshStandardMaterial ref={plaque} color="#f6e3b0" metalness={0.1} roughness={0.6} emissive="#f2d896" /></mesh>
           <mesh position={[0.8, 1.95, 0.06]}><boxGeometry args={[1.4, 0.58, 0.02]} /><meshStandardMaterial color="#8a6420" metalness={0.8} roughness={0.35} /></mesh>
-          <Text font={fontUrl} position={[0.8, 1.95, 0.08]} fontSize={0.094} color="#140a02" textAlign="center" maxWidth={1.3} lineHeight={1.2} letterSpacing={0.02} anchorX="center" anchorY="middle">
+          <Text font={fontUrl} position={[0.8, 1.95, 0.08]} fontSize={0.1} color="#0a0500" fontWeight={700} textAlign="center" maxWidth={1.3} lineHeight={1.2} letterSpacing={0.02} anchorX="center" anchorY="middle">
             {'SUPPOSE THERE ARE ONLY\nFINITELY MANY PRIMES'}
           </Text>
           <mesh position={[1.38, 1.45, 0.09]}><torusGeometry args={[0.07, 0.013, 8, 24]} /><meshStandardMaterial color="#2a2b30" metalness={0.9} roughness={0.3} /></mesh>
@@ -664,10 +664,10 @@ function Hammer() {
 // and finds none: in this pretend world every prime is already there, and it
 // is bigger than all of them. So in here it is NOT prime.
 const TRAP_LINES = [
-  [0.0, 'Is it prime?'],
-  [1.6, 'Then it must be on the shelf…'],
-  [4.2, '…but it is bigger than every prime there.'],
-  [6.4, 'So… could it be prime?'],
+  [0.0, 'Looking for its place on the shelf…'],
+  [2.4, '…every prime is here…'],
+  [4.6, '…but it is bigger than all of them.'],
+  [6.6, 'No place for it on the shelf.'],
 ]
 const TRAP_EVERY = 9.5
 
@@ -922,7 +922,7 @@ export default function Room() {
   const look = useLook()
   const ghost = isGhost(s)
   return (
-    <Canvas camera={{ position: [0, 2, 6.7], fov: 55 }} dpr={[1, 2]}>
+    <Canvas camera={{ position: [0, 2, 6.7], fov: 55 }} dpr={s.euclid.typing ? 1 : [1, 2]}>
       <Atmosphere />
       <JewelLights />
       <CameraRig />

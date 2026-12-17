@@ -119,7 +119,7 @@ function Title() {
         <span className="tag">Castles in the Air</span>
         <h1 className="lp-title">The Noble Art of Proof</h1>
         <span className="sub">
-          Based on the book by Professor John Longley ·{' '}
+          Based on the book by John Longley (University of Edinburgh) ·{' '}
           <a href="https://castlesbook.org" target="_blank" rel="noopener">castlesbook.org</a>
         </span>
       </header>
@@ -400,7 +400,7 @@ function Arrival() {
     <div className="arrival" onClick={() => setOn(false)}>
       <span className="tag">Castles in the Air</span>
       <h2>The Courtyard</h2>
-      <p>A world of mathematics dreamed up by John Longley, Professor at the University of Edinburgh: about proof, incompleteness, and progress without end.</p>
+      <p>A world of mathematics dreamed up by John Longley of the University of Edinburgh: about proof, incompleteness, and progress without end.</p>
     </div>
   )
 }
@@ -470,9 +470,22 @@ function SpinButton({ s }) {
       onClick={e => { if (e.detail === 0) { latched.current = true; proof.holdShelf(true) } }}
       style={{ '--p': s.spin }}
     >
-      {s.holding ? 'Spinning…' : 'Hold, or tap, to spin them all together'}
+      {s.holding ? 'Spinning…' : 'Hold to spin'}
     </button>
   )
+}
+
+// You act on the picture itself. Only if you haven't found the thing after a
+// while does a small fallback appear.
+function Fallback({ at, onClick, label }) {
+  const [show, setShow] = useState(false)
+  useEffect(() => {
+    setShow(false)
+    const t = setTimeout(() => setShow(true), Math.max(0, 14000 - (Date.now() - at)))
+    return () => clearTimeout(t)
+  }, [at])
+  if (!show) return null
+  return <button className="fallback" onClick={onClick}>Can't find it? {label} here</button>
 }
 
 function ActionButton({ s }) {
@@ -482,24 +495,23 @@ function ActionButton({ s }) {
     case 'line':
       return null
     case 'door':
-      return <button onClick={proof.openDoor}>🗝 Open the door</button>
+      return <Fallback at={s.beatAt} onClick={proof.openDoor} label="Open the door" />
     case 'shelf':
       return <SpinButton s={s} />
     case 'one':
-      return <button onClick={proof.pressOne}>● Press your little black 1 onto it</button>
+      return <Fallback at={s.beatAt} onClick={proof.pressOne} label="Press the 1 on" />
     case 'test':
       return <p className="todo small">Tried: {s.tests.length ? s.tests.join(', ') : 'none yet'} (try at least three)</p>
     case 'pearl':
-      return <button onClick={proof.strike}>🔨 Strike it</button>
+      return <Fallback at={s.beatAt} onClick={proof.strike} label="Strike it" />
     case 'escape':
-      return <button className="key" onClick={proof.turnKey}>✝ Turn the iron cross</button>
+      return <Fallback at={s.beatAt} onClick={proof.turnKey} label="Turn the iron cross" />
     default:
       return null
   }
 }
 
 function TalkBar() {
-  const [text, setText] = useState('')
   const [mic, setMic] = useState(euclid.micIsOn)
   const [talking, setTalking] = useState(false)
   const input = useRef(null)
@@ -536,8 +548,9 @@ function TalkBar() {
       className="talk"
       onSubmit={e => {
         e.preventDefault()
-        euclid.say(text)
-        setText('')
+        euclid.say(input.current.value)
+        input.current.value = ''
+        euclid.setTyping(false)
         input.current?.blur()
       }}
     >
@@ -549,7 +562,7 @@ function TalkBar() {
       >
         <i className="dot" />{label}
       </button>
-      <input ref={input} value={text} onChange={e => setText(e.target.value)} placeholder="or type to Euclid…" />
+      <input ref={input} defaultValue="" onInput={e => euclid.setTyping(!!e.target.value.trim())} onBlur={e => !e.target.value.trim() && euclid.setTyping(false)} placeholder="or type to Euclid…" />
       <button type="submit">Say</button>
     </form>
   )

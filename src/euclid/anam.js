@@ -17,7 +17,16 @@ let pump = null
 let streaming = false
 let lastVoiceAt = 0
 let lastUserAt = 0
-const busy = () => streaming || Date.now() - lastVoiceAt < 900 || Date.now() - lastUserAt < 1200
+let typingAt = 0
+const typing = () => Date.now() - typingAt < 20000
+const busy = () => streaming || typing() || Date.now() - lastVoiceAt < 900 || Date.now() - lastUserAt < 1200
+
+// While you're typing a reply, he waits: queued stage notes hold off until you
+// send it (or stop typing for 20 seconds).
+export function setTyping(on) {
+  typingAt = on ? Date.now() : 0
+  if (proof.getState().euclid.typing !== on) proof.setEuclid({ typing: on })
+}
 
 // How loud Euclid is right now, 0..1: drives his jaw and gestures.
 let analyser = null
@@ -121,7 +130,7 @@ export async function wake({ mic = true } = {}) {
   pump = setInterval(() => {
     if (voiceLevel() > 0.03) lastVoiceAt = Date.now()
     if (!queue.length || !client) return
-    if (busy() && Date.now() - queuedAt < 12000) return
+    if (busy() && Date.now() - queuedAt < (typing() ? 60000 : 12000)) return
     const text = queue.join(' Then: ')
     queue = []
     queuedAt = 0

@@ -131,6 +131,7 @@ a.quiet { color: var(--parchment); }
 }
 .action button.key { background: linear-gradient(180deg, #3a2a2a, #120a0a); color: #ffd27a; animation: urgent .6s infinite alternate; }
 @keyframes urgent { to { box-shadow: 0 0 30px rgba(255,120,60,.8); } }
+.action button.fallback { margin-top: .5rem; background: rgba(255,255,255,.1); color: var(--parchment); font-weight: 500; font-size: .85rem; padding: .45rem; }
 .action .dev { margin-top: .6rem; background: rgba(255,255,255,.12); color: var(--parchment); font-size: .8rem; padding: .35rem; }
 
 /* ── Talk ───────────────────────────────────────── */

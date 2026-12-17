@@ -12,12 +12,12 @@ export const BEAT_INFO = {
   courtyard: { todo: 'Tap the gems by Euclid to strike them with your hammer.', question: 'Some gems refuse to break. What makes them special?' },
   line: { todo: 'Watch Euclid lay out the first hundred numbers.', question: 'How many primes do you think there are?', answers: ['They run out eventually', 'They go on for ever', "I'm not sure"],
     then: { question: 'Could you prove it, beyond any doubt?', answers: ['Yes, I think so', "I don't see how", 'Show me'] } },
-  door: { todo: 'Open the door.', question: null },
-  shelf: { todo: 'Hold the shelf to spin every prime together.', question: 'What numbers divide the orange number?' },
-  one: { todo: 'Press your little black 1 onto it.', question: 'In our pretend world, could the turquoise number be prime?' },
+  door: { todo: 'Tap the door to open it.', question: null },
+  shelf: { todo: 'Hold the gold bar below to spin every prime together.', question: 'What numbers divide the orange number?' },
+  one: { todo: 'Tap your little black 1 to press it onto the orange number.', question: 'Can the turquoise number find a place on the shelf?' },
   test: { todo: 'Tap primes on the shelf to try dividing the turquoise number.', question: 'Will any prime on the shelf ever divide it?' },
-  pearl: { todo: 'Strike the turquoise number with your hammer.', question: 'Its smallest piece must be prime, and yet it can\'t be. So what does that tell us?' },
-  escape: { todo: 'The room is breaking apart. Use the iron cross to get out!', question: null },
+  pearl: { todo: 'Tap the turquoise number to strike it with your hammer.', question: 'Its smallest piece must be prime, and yet it can\'t be. So what does that tell us?' },
+  escape: { todo: 'The room is breaking apart! Tap the far door to turn the iron cross and get out.', question: null },
   done: { todo: '', question: null },
 }
 
@@ -109,7 +109,7 @@ function layOutLine() {
 export function openDoor() {
   if (!state.started || state.beat !== 'door' || state.done.door) return
   markDone('door')
-  stage('Emily opened the door and stepped through, into a ghostly copy of the courtyard: the same cloisters and castle, washed out and pale, and a long shelf labelled "Primes (All Of Them)". (The game has moved on to the shelf step by itself: do not call advance. Now give her the plan of the whole proof in two or three sentences, then ask her to spin the shelf.)', { urgent: true })
+  stage('Emily opened the door and stepped through, into a ghostly copy of the courtyard: the same cloisters and castle, washed out and pale, and a long shelf labelled "Primes (All Of Them)". (The game has moved on to the shelf step by itself: do not call advance. First, briefly: "Do not be alarmed by what you see here": this pale courtyard is the pretend world, built from our supposition. Then give her the plan of the whole proof in two or three sentences, then ask her to spin the shelf.)', { urgent: true })
   // The door has no question: walk straight through, in a flash.
   setTimeout(() => state.beat === 'door' && set({ flashAt: Date.now(), flash: 'ghost' }), 900)
   setTimeout(() => state.beat === 'door' && goTo('shelf'), 1800)
@@ -139,7 +139,7 @@ export function holdShelf(on) {
 export function pressOne() {
   if (!state.started || state.beat !== 'one' || state.done.one) return
   markDone('one')
-  stage('Emily pressed her little black 1 onto the orange number. They snapped together into a slightly lumpy turquoise number, exactly one bigger. Now a ghost of it keeps flying to the shelf to look for its own place among the primes, gliding along the whole row and finding none, with the words: "Is it prime? Then it must be on the shelf… but it is bigger than every prime there. So… could it be prime?" The caption asks; it never gives the answer, so let her work it out.', { urgent: true })
+  stage('Emily pressed her little black 1 onto the orange number. They snapped together into a slightly lumpy turquoise number, exactly one bigger. Now a pale copy of it keeps flying to the shelf to look for its own place among the primes, gliding along the whole row and finding none: it is bigger than every prime there. (Explain what it is, then ask only: can it find a place on the shelf? Do NOT ask whether it is prime: that question belongs to the pearl.)', { urgent: true })
 }
 
 export function testPrime(p) {
@@ -200,7 +200,7 @@ export function advance(why) {
     return 'You have conjured a door: it is rising out of the flagstones now, its plaque reading SUPPOSE THERE ARE ONLY FINITELY MANY PRIMES. Tell her: to be certain, we pretend the primes DO run out, and see that pretending break. Then she opens it.'
   }
   if (next === 'escape') {
-    return 'Contradiction reached! The ghost room is juddering and shaking apart, primes rolling off the shelf. Tell her: the supposition was impossible. Hand her the black iron cross (it is now in her hand) and urge her to get out through the far door.'
+    return 'Contradiction reached! The pretend room is juddering and shaking apart, primes rolling off the shelf. Tell her: the supposition was impossible. Hand her the black iron cross (it is now in her hand) and urge her to get out through the far door.'
   }
   return `Step opened. Now she can: ${info.todo} When she has, ask: "${info.question}"`
 }
