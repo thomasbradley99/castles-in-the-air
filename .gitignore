@@ -11,3 +11,4 @@ dist
 public/models/euclid-a.glb
 public/models/euclid-b.glb
 public/models/euclid-rig.glb
+!.env.example

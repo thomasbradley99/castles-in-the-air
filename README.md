@@ -6,12 +6,36 @@ that changes as the proof unfolds. Based on John Longley's *Castles in the Air*.
 
 ## Run locally
 
+You need [Git](https://git-scm.com/downloads), [Node.js](https://nodejs.org) 22.12 or
+newer, and an Anam API key that can use the Euclid persona (ask Thomas for one).
+
+    git clone https://github.com/thomasbradley99/castles-in-the-air.git
+    cd castles-in-the-air
     npm install
+    cp .env.example .env
+
+Open `.env` in a text editor, paste the key after `ANAM_API_KEY=`, and then:
+
     npm run dev
 
-`.env` needs `ANAM_PERSONA_ID`, and either `ANAM_API_KEY` or a dev
-`ANAM_DEV_SESSION_TOKEN`. Reviews are stored in `.data/` locally.
-Add `?dev` to the URL for a skip button.
+Open the address it prints (usually http://localhost:5173) in Chrome. Add `?dev` to
+the address for a button that skips through the steps. Stop with Ctrl+C.
+
+Never commit `.env` or share the key: this repository is public, and Euclid's
+conversations are paid for by the minute. Reviews are stored in `.data/` locally.
+
+## Where things are
+
+| File | What |
+|---|---|
+| `persona/euclid-prompt.md` | Who Euclid is, what he says and how he teaches, in plain English |
+| `src/game/proof.js` | The steps of the chapter: instructions, questions, what Euclid is told |
+| `src/scene/` | The 3D world: courtyard, gems, door, shelf, Euclid's body |
+| `src/App.jsx`, `src/styles.css` | Title page, subtitles and on-screen text |
+
+Changes under `src/` show up in your browser as soon as you save. Changes to
+Euclid's prompt do not: the live copy is on Anam, shared by the local and public
+game, so an edit has to be pushed there and then affects every player.
 
 ## Deploy (Vercel)
 
