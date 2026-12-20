@@ -164,7 +164,7 @@ function Door() {
           {/* the plaque */}
           <mesh position={[0.8, 1.95, 0.065]}><boxGeometry args={[1.32, 0.5, 0.025]} /><meshStandardMaterial ref={plaque} color="#f6e3b0" metalness={0.1} roughness={0.6} emissive="#f2d896" /></mesh>
           <mesh position={[0.8, 1.95, 0.06]}><boxGeometry args={[1.4, 0.58, 0.02]} /><meshStandardMaterial color="#8a6420" metalness={0.8} roughness={0.35} /></mesh>
-          <Text font={fontUrl} position={[0.8, 1.95, 0.08]} fontSize={0.1} color="#0a0500" fontWeight={700} textAlign="center" maxWidth={1.3} lineHeight={1.2} letterSpacing={0.02} anchorX="center" anchorY="middle">
+          <Text font={fontUrl} position={[0.8, 1.95, 0.08]} fontSize={0.088} color="#0a0500" fontWeight={700} textAlign="center" maxWidth={1.5} lineHeight={1.25} letterSpacing={0} anchorX="center" anchorY="middle">
             {'SUPPOSE THERE ARE ONLY\nFINITELY MANY PRIMES'}
           </Text>
           <mesh position={[1.38, 1.45, 0.09]}><torusGeometry args={[0.07, 0.013, 8, 24]} /><meshStandardMaterial color="#2a2b30" metalness={0.9} roughness={0.3} /></mesh>

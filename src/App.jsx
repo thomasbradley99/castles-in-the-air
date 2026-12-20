@@ -441,7 +441,7 @@ function ActionCard({ s }) {
             <div className="answers">
               {info.answers.map(a => <button key={a} onClick={() => euclid.say(a)}>{a}</button>)}
             </div>
-          ) : <p className="hint">answer him out loud</p>}
+          ) : <p className="hint">{euclid.micEnabled() ? 'answer him out loud, or type below' : 'type your answer below'}</p>}
         </>
       ) : null}
       {DEV && <button className="dev" onClick={proof.devSkip}>dev: skip ▸</button>}

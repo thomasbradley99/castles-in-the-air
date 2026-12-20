@@ -211,5 +211,6 @@ export function Dust({ count = 50, scale = 1, size = 2, speed = 0.3, color = '#f
     [size, speed, color, opacity],
   )
   useFrame((_, dt) => { mat.uniforms.time.value += dt })
-  return <points geometry={geo} material={mat} {...props} />
+  // Decoration only: points would otherwise catch clicks a whole unit around them.
+  return <points geometry={geo} material={mat} raycast={() => null} {...props} />
 }

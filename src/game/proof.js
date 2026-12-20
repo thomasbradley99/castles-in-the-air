@@ -13,7 +13,7 @@ export const BEAT_INFO = {
   line: { todo: 'Watch Euclid lay out the first hundred numbers.', question: 'How many primes do you think there are?', answers: ['They run out eventually', 'They go on for ever', "I'm not sure"],
     then: { question: 'Could you prove it, beyond any doubt?', answers: ['Yes, I think so', "I don't see how", 'Show me'] } },
   door: { todo: 'Tap the door to open it.', question: null },
-  shelf: { todo: 'Hold the gold bar below to spin every prime together.', question: 'What numbers divide the orange number?' },
+  shelf: { todo: 'Hold the spin button to multiply every prime on the shelf together.', question: 'What numbers divide the orange number?' },
   one: { todo: 'Tap your little black 1 to press it onto the orange number.', question: 'Can the turquoise number find a place on the shelf?' },
   test: { todo: 'Tap primes on the shelf to try dividing the turquoise number.', question: 'Will any prime on the shelf ever divide it?' },
   pearl: { todo: 'Tap the turquoise number to strike it with your hammer.', question: 'Its smallest piece must be prime, and yet it can\'t be. So what does that tell us?' },

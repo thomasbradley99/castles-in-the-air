@@ -103,7 +103,9 @@ export async function wake({ mic = true } = {}) {
     const wasLive = proof.getState().euclid.status === 'live'
     track(reason === 'CONNECTION_CLOSED_CODE_NORMAL' ? 'euclid_closed' : 'euclid_failed',
       { stage: wasLive ? 'live' : 'connecting', reason, details, mic })
-    const why = closedReason(reason)
+    const why = wasLive && reason !== 'CONNECTION_CLOSED_CODE_NORMAL'
+      ? 'the connection to Euclid dropped. Reload the page to bring him back.'
+      : closedReason(reason)
     proof.setEuclid(why ? { status: 'error', line: why } : { status: 'closed' })
   })
 
