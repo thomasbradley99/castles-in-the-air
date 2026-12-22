@@ -488,3 +488,11 @@ a.cta-btn { text-decoration: none; }
 .lp-head .lp-premise { margin: .35rem 0 0; max-width: 40ch; font-size: clamp(1rem, 1.3vw, 1.2rem); font-style: italic; }
 .lp-foot .roster { margin: 0; }
 @media (max-width: 900px) { .lp-foot .roster { display: none; } }
+.bubble::after { left: calc(50% + var(--tail, 0px)); }
+
+/* the mathematicians of the Castle, readable on the title page */
+.lp-foot .roster { font-size: .72rem; gap: .3rem 1rem; }
+.lp-foot .roster li { color: rgba(255,250,240,.78); }
+.lp-foot .roster .locked .seal { opacity: .85; }
+.lp-foot .roster .now { color: #ffe2a0; }
+@media (max-width: 900px) { .lp-foot .roster { display: none; } }

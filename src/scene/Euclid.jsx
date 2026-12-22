@@ -516,7 +516,7 @@ export default function Euclid() {
 
         {showLine && (
           <Html position={[0, liveFace ? 2.3 : 2.15, 0]} center zIndexRange={[20, 0]}>
-            <div className="bubble"><div className="bubble-text">{line}</div></div>
+            <Bubble line={line} />
           </Html>
         )}
       </group>
@@ -548,4 +548,31 @@ export function Figure({ videoId, waving = true }) {
       <VideoFace id={videoId} />
     </group>
   )
+}
+
+// His speech bubble, kept on screen: when he stands near an edge it slides
+// back inside, and its tail still points at him.
+function Bubble({ line }) {
+  const ref = useRef()
+  useEffect(() => {
+    let raf, shift = 0
+    const tick = () => {
+      const el = ref.current
+      if (el) {
+        const r = el.getBoundingClientRect()
+        const left = r.left - shift, right = r.right - shift
+        const m = 12
+        const next = left < m ? m - left : right > innerWidth - m ? innerWidth - m - right : 0
+        if (Math.abs(next - shift) > 0.5) {
+          shift = next
+          el.style.transform = `translate(${shift}px, -50%)`
+          el.style.setProperty('--tail', `${-shift}px`)
+        }
+      }
+      raf = requestAnimationFrame(tick)
+    }
+    tick()
+    return () => cancelAnimationFrame(raf)
+  }, [])
+  return <div className="bubble" ref={ref}><div className="bubble-text">{line}</div></div>
 }
