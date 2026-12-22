@@ -122,7 +122,7 @@ function Title() {
           Based on the book by John Longley (University of Edinburgh) ·{' '}
           <a href="https://castlesbook.org" target="_blank" rel="noopener">castlesbook.org</a>
         </span>
-        <p className="lp-premise">The great mathematicians live in this Castle. Convince each one you understand their idea, and they open the next door.</p>
+        <p className="lp-premise">The great mathematicians live in this Castle, and each guards a door. Pass their test, and they let you through. First door: Euclid. About three minutes.</p>
       </header>
 
       <div className="lp-bottom">
@@ -201,9 +201,9 @@ function Quest({ beat }) {
   const won = beat === 'done'
   return (
     <div className="quest">
-      <span className="q-door">Door 1 of the Castle</span>
-      <span className="q-who">Euclid</span>
-      <span className="q-goal">{won ? 'Convinced. The Castle is open to you.' : 'Convince him you understand why the primes never run out'}</span>
+      <span className="q-door">Door 1 · Euclid's test</span>
+      <span className="q-who">Why do the primes never run out?</span>
+      <span className="q-goal">{won ? 'Passed. The Castle is open to you.' : 'Explain it to Euclid and he will let you through.'}</span>
     </div>
   )
 }
@@ -374,7 +374,7 @@ function Hud({ s }) {
   const [finale, setFinale] = useState(false)
   useEffect(() => {
     if (s.beat !== 'done') return setFinale(false)
-    const t = setTimeout(() => setFinale(true), 14000)
+    const t = setTimeout(() => setFinale(true), 10000)
     return () => clearTimeout(t)
   }, [s.beat])
   return (
@@ -382,7 +382,7 @@ function Hud({ s }) {
       <Arrival />
       <EuclidWindow e={s.euclid} quiet={finale} />
       <Quest beat={s.beat} />
-      <Steps beat={s.beat} />
+      <Steps s={s} />
       <ActionCard s={s} />
       {!finale && <TalkBar />}
       <LookToggle />
@@ -423,27 +423,30 @@ function EuclidWindow({ e, quiet }) {
 function Arrival() {
   const [on, setOn] = useState(true)
   useEffect(() => {
-    const t = setTimeout(() => setOn(false), 9000)
+    const t = setTimeout(() => setOn(false), 12000)
     return () => clearTimeout(t)
   }, [])
   if (!on) return null
   return (
     <div className="arrival" onClick={() => setOn(false)}>
       <span className="tag">Castles in the Air · by John Longley</span>
-      <h2>Euclid's Courtyard</h2>
-      <p>The great mathematicians live in this Castle. Each guards a door. Convince Euclid you understand his big idea, and he will let you in.</p>
+      <h2>Euclid's Test</h2>
+      <p>Euclid guards the first door. To pass, explain to him why there are infinitely many primes. Don't know? He'll show you the trick first.</p>
+      <ol className="acts-intro">{proof.ACTS.map((a, i) => <li key={a}><b>{i + 1}</b>{a}</li>)}</ol>
+      <span className="go">Tap to begin · about 3 minutes</span>
     </div>
   )
 }
 
-const STEP_ORDER = ['courtyard', 'line', 'trial', 'door', 'shelf', 'one', 'test', 'pearl', 'escape']
-
-function Steps({ beat }) {
-  const at = STEP_ORDER.indexOf(beat)
+// The three acts, always on screen: where you are on the way to the test.
+function Steps({ s }) {
+  const at = proof.actOf(s)
   return (
     <div className="steps">
-      {STEP_ORDER.map((b, i) => (
-        <span key={b} className={i < at || beat === 'done' ? 'done' : i === at ? 'now' : ''} />
+      {proof.ACTS.map((a, i) => (
+        <span key={a} className={i < at ? 'done' : i === at ? 'now' : ''}>
+          <i>{i < at ? '✓' : i + 1}</i>{a}
+        </span>
       ))}
     </div>
   )
@@ -457,10 +460,11 @@ function ActionCard({ s }) {
   if (seen.current.beat !== s.beat || !acted) seen.current = { beat: s.beat, you }
   const base = BEAT_INFO[s.beat]
   const info = base.then && acted && you !== seen.current.you ? base.then : base
+  const exam = acted && info.test
   if (s.beat === 'done') return null
   const todo = s.beat === 'trial' ? TRIAL_TODO[s.trial.phase] : info.todo
   return (
-    <div className={`action ${acted && info.question ? 'asking' : ''}`}>
+    <div className={`action ${acted && info.question ? 'asking' : ''} ${exam ? 'exam' : ''}`}>
       {!acted ? (
         <>
           <p className="todo">{todo}</p>
@@ -468,10 +472,11 @@ function ActionCard({ s }) {
         </>
       ) : info.question ? (
         <>
+          {exam && <p className="exam-tag">Euclid's test</p>}
           <p className="question" key={info.question}>{info.question}</p>
           {info.answers ? (
             <div className="answers">
-              {info.answers.map(a => <button key={a} onClick={() => euclid.say(a)}>{a}</button>)}
+              {(exam ? [info.answers[1], info.answers[0], info.answers[2]] : info.answers).map(a => <button key={a} onClick={() => euclid.say(a)}>{a}</button>)}
             </div>
           ) : <p className="hint">{euclid.micEnabled() ? 'answer him out loud, or type below' : 'type your answer below'}</p>}
         </>
@@ -513,7 +518,7 @@ function Fallback({ at, onClick, label }) {
   const [show, setShow] = useState(false)
   useEffect(() => {
     setShow(false)
-    const t = setTimeout(() => setShow(true), Math.max(0, 14000 - (Date.now() - at)))
+    const t = setTimeout(() => setShow(true), Math.max(0, 9000 - (Date.now() - at)))
     return () => clearTimeout(t)
   }, [at])
   if (!show) return null
@@ -528,10 +533,6 @@ const TRIAL_TODO = {
 
 function ActionButton({ s }) {
   switch (s.beat) {
-    case 'courtyard':
-      return <p className="todo small">Struck: {s.struck.length ? s.struck.join(', ') : 'none yet'}{s.struck.length < proof.COURT_STRIKES ? ` (try at least ${proof.COURT_STRIKES})` : ''}</p>
-    case 'line':
-      return null
     case 'trial': {
       const t = s.trial
       if (t.phase === 'list') return <Fallback at={s.beatAt} onClick={() => proof.trialTap(2)} label="Spin them" />
@@ -545,8 +546,6 @@ function ActionButton({ s }) {
       return <SpinButton s={s} />
     case 'one':
       return <Fallback at={s.beatAt} onClick={proof.pressOne} label="Press the 1 on" />
-    case 'test':
-      return <p className="todo small">Tried: {s.tests.length ? s.tests.join(', ') : 'none yet'} (try at least three)</p>
     case 'pearl':
       return <Fallback at={s.beatAt} onClick={proof.strike} label="Strike it" />
     case 'escape':
@@ -617,7 +616,7 @@ function Finale({ onClose }) {
   return (
     <div className="finale">
       <h2>Q.E.D.</h2>
-      <p>There are infinitely many prime numbers. Euclid is convinced, and his key opens the Castle.</p>
+      <p>There are infinitely many prime numbers. You passed Euclid's test, and his key opens the Castle.</p>
       <Roster won />
       <p className="ask">This is an experiment in a new kind of entertainment. How was it?</p>
       <ReviewForm />

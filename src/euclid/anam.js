@@ -94,7 +94,7 @@ export async function wake({ mic = true } = {}) {
     track('euclid_live', { mic })
     proof.setEuclid({ status: 'live' })
     // After his greeting: where she is, and what to do first.
-    queue.push('She has arrived in the sunlit courtyard. The Castle rises behind it; at your feet lie gems: 24, 25, 26, 27, 28, 29, 7 and 31. (Go on with step A: the others are inside the Castle, and first you must test her understanding. Then ask her to strike the gems.)')
+    queue.push('She is in the sunlit courtyard. Over the table hang three prime gems: 2, 3 and 5. (Step 1. In two short sentences: here is a trick that will help you pass my test; suppose someone claims 2, 3 and 5 are ALL the primes. Tap them to spin them together.)')
     queuedAt = Date.now()
     lastVoiceAt = Date.now() + 4000 // let the greeting start first
   })

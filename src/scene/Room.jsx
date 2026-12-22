@@ -929,7 +929,7 @@ export default function Room() {
       <CameraRig />
       <Courtyard ghost={ghost} />
       {(s.beat === 'courtyard' || s.beat === 'line') && <CourtGems />}
-      {(s.beat === 'line' || s.beat === 'trial') && <NumberGrid />}
+      {s.beat === 'line' && <NumberGrid />}
       {s.beat === 'trial' && <Trial />}
       {s.beat === 'door' && <Door />}
       {ghost && <GhostRoom />}

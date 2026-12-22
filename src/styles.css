@@ -496,3 +496,32 @@ a.cta-btn { text-decoration: none; }
 .lp-foot .roster .locked .seal { opacity: .85; }
 .lp-foot .roster .now { color: #ffe2a0; }
 @media (max-width: 900px) { .lp-foot .roster { display: none; } }
+
+/* Three acts on the way to Euclid's test */
+.steps { gap: 6px; }
+.steps span { width: auto; height: auto; padding: 4px 10px 4px 5px; border-radius: 999px; display: flex; align-items: center; gap: 6px;
+  font-family: var(--mono); font-size: .62rem; letter-spacing: .12em; text-transform: uppercase; color: rgba(255,250,240,.55);
+  background: rgba(10,8,6,.45); border: 1px solid rgba(255,255,255,.12); white-space: nowrap; transition: all .4s; }
+.steps span i { font-style: normal; width: 16px; height: 16px; border-radius: 50%; display: grid; place-items: center;
+  background: rgba(255,255,255,.14); font-size: .6rem; letter-spacing: 0; }
+.steps .done { background: rgba(60,90,40,.55); color: #d8f0c0; box-shadow: none; }
+.steps .done i { background: #8fbf6a; color: #10200a; }
+.steps .now { background: rgba(60,45,10,.7); color: #ffe7a8; border-color: var(--gold); box-shadow: 0 0 14px rgba(255,200,90,.35); }
+.steps .now i { background: var(--gold); color: #2a1c00; }
+@media (max-width: 760px) { .steps span:not(.now) { font-size: 0; gap: 0; padding: 3px; } .steps { top: 54px; } }
+.acts-intro { list-style: none; display: flex; gap: 10px; justify-content: center; padding: 0; margin: 14px 0 0; flex-wrap: wrap; }
+.acts-intro li { font-family: var(--mono); font-size: .72rem; letter-spacing: .14em; text-transform: uppercase; color: #ffe7a8; }
+.acts-intro b { display: inline-grid; place-items: center; width: 18px; height: 18px; margin-right: 6px; border-radius: 50%; background: var(--gold); color: #2a1c00; font-size: .65rem; }
+.action.exam { border-color: var(--gold); box-shadow: 0 0 0 1px rgba(255,200,90,.5), 0 0 40px rgba(255,190,80,.25); }
+.exam-tag { margin: 0 0 4px; font-family: var(--mono); font-size: .68rem; letter-spacing: .3em; text-transform: uppercase; color: var(--gold); animation: examPulse 1.6s ease-in-out infinite; }
+@keyframes examPulse { 50% { opacity: .55; } }
+.action.exam .answers { flex-direction: column; align-items: stretch; }
+.action.exam .answers button { white-space: normal; text-align: left; line-height: 1.25; }
+/* The opening card owns the screen until you tap: the rules of the game. */
+.arrival { position: fixed; inset: 0; top: 0; left: 0; transform: none; width: auto; max-width: none; z-index: 30;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 24px;
+  background: radial-gradient(ellipse at center, rgba(12,9,5,.78), rgba(5,4,2,.92)); cursor: pointer; animation: none; }
+.arrival .go { margin-top: 22px; font-family: var(--mono); font-size: .72rem; letter-spacing: .3em; text-transform: uppercase; color: rgba(255,240,210,.7); animation: examPulse 1.6s ease-in-out infinite; }
+.action.exam { background: rgba(14,11,6,.9); backdrop-filter: blur(8px); padding: 14px 18px 12px; }
+.action.exam .question { font-size: 1.35rem; margin-bottom: .6rem; color: #fffaf0; }
+.action.exam .answers button { font-size: 1rem; padding: 9px 14px; }
