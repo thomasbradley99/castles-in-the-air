@@ -13,6 +13,7 @@ import { useLook } from '../euclid/look.js'
 import { Burst, Dust, GOLD, INK, Jewel, JewelLights, Motes, primeColor } from './Gems.jsx'
 import { stoneTexture, woodTexture } from './textures.js'
 import Courtyard, { CourtGems, NumberGrid, QEDKey } from './Courtyard.jsx'
+import Trial from './Trial.jsx'
 
 const useProof = () => useSyncExternalStore(proof.subscribe, proof.getState)
 
@@ -57,7 +58,7 @@ function CameraRig() {
     const fov = aspect >= 1.2 ? 55 : Math.min(88, (2 * Math.atan(0.72 / aspect) * 180) / Math.PI)
     if (Math.abs(camera.fov - fov) > 0.1) { camera.fov = fov; camera.updateProjectionMatrix() }
     let pos, at
-    if (s.beat === 'courtyard' || s.beat === 'line') {
+    if (s.beat === 'courtyard' || s.beat === 'line' || s.beat === 'trial') {
       if (aspect < 1) { pos = [0.6, 2.3, 9.6]; at = [0.6, 1.7, -0.4] }
       else { pos = [0.35, 1.85, 6.2]; at = [0.35, 1.35, -0.6] }
     }
@@ -928,7 +929,8 @@ export default function Room() {
       <CameraRig />
       <Courtyard ghost={ghost} />
       {(s.beat === 'courtyard' || s.beat === 'line') && <CourtGems />}
-      {(s.beat === 'line' || s.beat === 'door') && <NumberGrid />}
+      {(s.beat === 'line' || s.beat === 'trial') && <NumberGrid />}
+      {s.beat === 'trial' && <Trial />}
       {s.beat === 'door' && <Door />}
       {ghost && <GhostRoom />}
       {s.beat === 'done' && <QEDKey at={s.beatAt} position={EXIT.toArray()} />}
@@ -955,7 +957,7 @@ function Demo() {
     ref.current.visible = a > 0.01
   })
   if (!d) return null
-  const pos = s.beat === 'done' ? [-0.6, 2.3, -7.5] : isGhost(s) ? [1.7, 2.45, -4.6] : [1.6, 2.6, 1.5]
+  const pos = s.beat === 'done' ? [-0.6, 2.3, -7.5] : isGhost(s) ? [1.7, 2.45, -4.6] : s.beat === 'trial' ? [3.05, 1.7, 1.5] : [1.6, 2.6, 1.5]
   const lines = [
     `${d.primes.join(' × ')} = ${d.product}`,
     `+ 1 = ${d.n}`,

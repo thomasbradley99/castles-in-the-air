@@ -122,6 +122,7 @@ function Title() {
           Based on the book by John Longley (University of Edinburgh) ·{' '}
           <a href="https://castlesbook.org" target="_blank" rel="noopener">castlesbook.org</a>
         </span>
+        <p className="lp-premise">The great mathematicians live in this Castle. Convince each one you understand their idea, and they open the next door.</p>
       </header>
 
       <div className="lp-bottom">
@@ -161,6 +162,7 @@ function Title() {
 
       <footer className="lp-foot">
         <LookPicker />
+        <Roster />
         <span className="lp-foot-right">
           <LikeButton likes={data.likes} onLiked={k => setData(d => ({ ...d, likes: k }))} />
         </span>
@@ -174,6 +176,34 @@ function Title() {
           </aside>
         </div>
       )}
+    </div>
+  )
+}
+
+// Who lives in the Castle, in the order you meet them. Euclid is Chapter 1,
+// Fermat Chapter 2; the rest are named in the book's preface.
+const ROSTER = ['Euclid', 'Fermat', 'Cantor', 'Russell', 'Hilbert', 'Brouwer', 'Gödel', 'Turing']
+
+function Roster({ won = false }) {
+  return (
+    <ol className="roster" aria-label="The mathematicians of the Castle">
+      {ROSTER.map((n, i) => (
+        <li key={n} className={i === 0 ? (won ? 'won' : 'now') : i === 1 && won ? 'next' : 'locked'}>
+          <span className="seal">{i === 0 ? (won ? '✓' : '1') : '🔒'}</span>{n}
+        </li>
+      ))}
+    </ol>
+  )
+}
+
+// Always on screen in the game: who you are trying to convince, and of what.
+function Quest({ beat }) {
+  const won = beat === 'done'
+  return (
+    <div className="quest">
+      <span className="q-door">Door 1 of the Castle</span>
+      <span className="q-who">Euclid</span>
+      <span className="q-goal">{won ? 'Convinced. The Castle is open to you.' : 'Convince him you understand why the primes never run out'}</span>
     </div>
   )
 }
@@ -351,6 +381,7 @@ function Hud({ s }) {
     <>
       <Arrival />
       <EuclidWindow e={s.euclid} quiet={finale} />
+      <Quest beat={s.beat} />
       <Steps beat={s.beat} />
       <ActionCard s={s} />
       {!finale && <TalkBar />}
@@ -398,14 +429,14 @@ function Arrival() {
   if (!on) return null
   return (
     <div className="arrival" onClick={() => setOn(false)}>
-      <span className="tag">Castles in the Air</span>
-      <h2>The Courtyard</h2>
-      <p>A world of mathematics dreamed up by John Longley of the University of Edinburgh: about proof, incompleteness, and progress without end.</p>
+      <span className="tag">Castles in the Air · by John Longley</span>
+      <h2>Euclid's Courtyard</h2>
+      <p>The great mathematicians live in this Castle. Each guards a door. Convince Euclid you understand his big idea, and he will let you in.</p>
     </div>
   )
 }
 
-const STEP_ORDER = ['courtyard', 'line', 'door', 'shelf', 'one', 'test', 'pearl', 'escape']
+const STEP_ORDER = ['courtyard', 'line', 'trial', 'door', 'shelf', 'one', 'test', 'pearl', 'escape']
 
 function Steps({ beat }) {
   const at = STEP_ORDER.indexOf(beat)
@@ -427,11 +458,12 @@ function ActionCard({ s }) {
   const base = BEAT_INFO[s.beat]
   const info = base.then && acted && you !== seen.current.you ? base.then : base
   if (s.beat === 'done') return null
+  const todo = s.beat === 'trial' ? TRIAL_TODO[s.trial.phase] : info.todo
   return (
     <div className={`action ${acted && info.question ? 'asking' : ''}`}>
       {!acted ? (
         <>
-          <p className="todo">{info.todo}</p>
+          <p className="todo">{todo}</p>
           <ActionButton s={s} />
         </>
       ) : info.question ? (
@@ -488,12 +520,25 @@ function Fallback({ at, onClick, label }) {
   return <button className="fallback" onClick={onClick}>Can't find it? {label} here</button>
 }
 
+const TRIAL_TODO = {
+  list: 'Suppose 2, 3 and 5 were all the primes. Tap them to spin them together.',
+  spun: 'Tap your little black 1 to add it.',
+  plus: 'Share the 31 out evenly: tap 2, then 3, then 5.',
+}
+
 function ActionButton({ s }) {
   switch (s.beat) {
     case 'courtyard':
       return <p className="todo small">Struck: {s.struck.length ? s.struck.join(', ') : 'none yet'}{s.struck.length < proof.COURT_STRIKES ? ` (try at least ${proof.COURT_STRIKES})` : ''}</p>
     case 'line':
       return null
+    case 'trial': {
+      const t = s.trial
+      if (t.phase === 'list') return <Fallback at={s.beatAt} onClick={() => proof.trialTap(2)} label="Spin them" />
+      if (t.phase === 'spun') return <Fallback at={t.at} onClick={proof.trialOne} label="Add the 1" />
+      const left = proof.TRIAL_PRIMES.filter(p => !t.groups.includes(p))
+      return <Fallback at={t.at} onClick={() => proof.trialTap(left[0])} label={`Share by ${left[0]}`} />
+    }
     case 'door':
       return <Fallback at={s.beatAt} onClick={proof.openDoor} label="Open the door" />
     case 'shelf':
@@ -572,7 +617,8 @@ function Finale({ onClose }) {
   return (
     <div className="finale">
       <h2>Q.E.D.</h2>
-      <p>There are infinitely many prime numbers. You proved it, and your key opens the Castle.</p>
+      <p>There are infinitely many prime numbers. Euclid is convinced, and his key opens the Castle.</p>
+      <Roster won />
       <p className="ask">This is an experiment in a new kind of entertainment. How was it?</p>
       <ReviewForm />
       {TIP_URL && (
@@ -581,7 +627,7 @@ function Finale({ onClose }) {
           <a className="tip" href={TIP_URL} target="_blank" rel="noopener" onClick={() => track('tip_clicked', { from: 'finale' })}>☕ Tip the makers</a>
         </p>
       )}
-      <p className="soon">The others are waiting inside · Chapter 2 · Beads and Bracelets · coming soon</p>
+      <p className="soon">Next door: Fermat · Chapter 2 · Beads and Bracelets · coming soon</p>
       <button className="stay" onClick={onClose}>Stay and talk to Euclid</button>
     </div>
   )

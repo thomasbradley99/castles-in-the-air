@@ -299,7 +299,7 @@ export function CourtGems() {
 
 // A low stone table the gems rest on.
 const TABLE_TOP = GEM_Y - 0.2
-function GemTable() {
+export function GemTable() {
   const x0 = gemPos(0).x - 0.32, x1 = gemPos(COURT_GEMS.length - 1).x + 0.32
   const cx = (x0 + x1) / 2, w = x1 - x0
   return (
@@ -468,7 +468,7 @@ const TALLY_AT = 7.2
 // A soft-edged smoke panel, so the floating numbers have something dark behind
 // them without a hard rectangle.
 let softTex
-function softEdge() {
+export function softEdge() {
   if (softTex) return softTex
   const c = document.createElement('canvas')
   c.width = c.height = 256
@@ -489,8 +489,8 @@ export function NumberGrid() {
   const glow = useRef()
   useFrame(() => {
     const since = (Date.now() - s.beatAt) / 1000
-    const fade = s.beat === 'door' ? 1 - clamp01(since / 1.2) : 1
-    const t = s.beat === 'door' ? 99 : since
+    const fade = s.beat === 'trial' ? 1 - clamp01(since / 1.2) : 1
+    const t = s.beat === 'trial' ? 99 : since
     group.current.visible = fade > 0.01
     group.current.scale.setScalar(0.9 + 0.1 * fade)
     cells.current.forEach((c, k) => {
@@ -549,7 +549,7 @@ function Tally() {
   const q = useRef()
   const all = useRef()
   useFrame(({ clock }) => {
-    const since = s.beat === 'door' ? 99 : (Date.now() - s.beatAt) / 1000
+    const since = s.beat === 'trial' ? 99 : (Date.now() - s.beatAt) / 1000
     all.current.visible = since > TALLY_AT
     bars.current.forEach((b, k) => {
       if (!b) return

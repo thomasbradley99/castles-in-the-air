@@ -19,6 +19,7 @@ export const TALLY = new THREE.Vector3(1.85, 1.15, -0.6)
 export const TARGETS = {
   castle: new THREE.Vector3(0, 7, -40),
   gems: new THREE.Vector3(0.57, GEM_Y, GEM_Z),
+  beads: new THREE.Vector3(0.41, GEM_Y + 0.2, GEM_Z),
   numbers: GRID,
   door: new THREE.Vector3(0, 1.6, 0),
   shelf: shelfPos(3),
@@ -33,6 +34,7 @@ export const TARGETS = {
 export const MARKS = {
   courtyard: new THREE.Vector3(-2.3, 0, 1.4),
   line: new THREE.Vector3(-2.95, 0, 1.5),
+  trial: new THREE.Vector3(-2.75, 0, 1.45),
   door: new THREE.Vector3(-1.55, 0, 1.3),
   shelf: new THREE.Vector3(1.9, 0, -3.0),
   one: new THREE.Vector3(1.9, 0, -3.0),

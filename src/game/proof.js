@@ -6,17 +6,19 @@
 // decides when an action is done; Euclid decides when she understands, by
 // calling `advance`. He can't skip an action, and she can't skip his question.
 
-export const BEATS = ['courtyard', 'line', 'door', 'shelf', 'one', 'test', 'pearl', 'escape', 'done']
+export const BEATS = ['courtyard', 'line', 'trial', 'door', 'shelf', 'one', 'test', 'pearl', 'escape', 'done']
 
 export const BEAT_INFO = {
   courtyard: { todo: 'Tap the gems by Euclid to strike them with your hammer.', question: 'Some gems refuse to break. What makes them special?' },
   line: { todo: 'Watch Euclid lay out the first hundred numbers.', question: 'How many primes do you think there are?', answers: ['They run out eventually', 'They go on for ever', "I'm not sure"],
     then: { question: 'Could you prove it, beyond any doubt?', answers: ['Yes, I think so', "I don't see how", 'Show me'] } },
+  trial: { todo: 'Tap 2, 3 and 5 to spin them together.', question: 'So were 2, 3 and 5 really all the primes?', answers: ['No, one is missing', 'Yes', "I'm not sure"],
+    then: { question: 'Would a longer list ever get rid of that leftover 1?', answers: ['No, there is always 1 left', 'Maybe', 'Show me'] } },
   door: { todo: 'Tap the door to open it.', question: null },
   shelf: { todo: 'Hold the spin button to multiply every prime on the shelf together.', question: 'What numbers divide the orange number?' },
   one: { todo: 'Tap your little black 1 to press it onto the orange number.', question: 'Can the turquoise number find a place on the shelf?' },
-  test: { todo: 'Tap primes on the shelf to try dividing the turquoise number.', question: 'Will any prime on the shelf ever divide it?' },
-  pearl: { todo: 'Tap the turquoise number to strike it with your hammer.', question: 'Its smallest piece must be prime, and yet it can\'t be. So what does that tell us?' },
+  test: { todo: 'Tap primes on the shelf to share the turquoise number out among them.', question: 'What is left over, every single time?', answers: ['One', 'Nothing', 'It depends'] },
+  pearl: { todo: 'Tap the turquoise number to strike it with your hammer.', question: 'The pearl is a prime. So did the shelf hold every prime?', answers: ['No! Some are missing', 'Yes', "I'm not sure"] },
   escape: { todo: 'The room is breaking apart! Tap the far door to turn the iron cross and get out.', question: null },
   done: { todo: '', question: null },
 }
@@ -49,6 +51,7 @@ const initial = () => ({
   spin: 0,
   holding: false,
   tests: [],
+  trial: { phase: 'list', groups: [], at: 0 },
   lastTest: null,
   highlight: null,
   demo: null,
@@ -106,6 +109,39 @@ function layOutLine() {
   }, LINE_SECONDS * 1000)
 }
 
+// The warm-up, with small numbers you can count: suppose the only primes are
+// 2, 3 and 5. Spin them into 30 beads, add the black 1, then try to share the
+// 31 out evenly by 2, by 3, by 5. One bead is always left over.
+export const TRIAL_PRIMES = [2, 3, 5]
+const setTrial = patch => set(s => ({ trial: { ...s.trial, ...patch, at: Date.now() } }))
+
+export function trialTap(p) {
+  if (!state.started || state.beat !== 'trial') return
+  const t = state.trial
+  if (t.phase === 'list') {
+    setTrial({ phase: 'spun' })
+    stage('Emily spun 2, 3 and 5 together. They blurred into thirty gold beads on the table: 2 × 3 × 5 = 30. (Say what she made in a few words, then tell her to add her black 1.)', { urgent: true })
+    return
+  }
+  if (t.phase === 'plus' && TRIAL_PRIMES.includes(p) && !t.groups.includes(p)) {
+    const groups = [...t.groups, p]
+    setTrial({ groups, last: p })
+    const n = 30 / p
+    if (groups.length < TRIAL_PRIMES.length) {
+      stage(`Emily shared the 31 beads into groups of ${p}: ${n} neat groups, and ONE black bead left over on its own.${groups.length === 1 ? ' (React in a few words; she will try the others.)' : ''}`, { droppable: groups.length > 1 })
+    } else {
+      markDone('trial')
+      stage(`Emily shared the 31 beads into groups of ${p}: ${n} groups, and once again the one black bead left over. By 2, by 3, by 5: always one left over. (Now the aha, in two sentences: 30 was BUILT from 2, 3 and 5, so it shares out evenly by each of them; the extra 1 never can. So none of them divides 31, and 31 is a prime missing from the list. Then ask whether 2, 3 and 5 were really all the primes.)`, { urgent: true })
+    }
+  }
+}
+
+export function trialOne() {
+  if (!state.started || state.beat !== 'trial' || state.trial.phase !== 'spun') return
+  setTrial({ phase: 'plus' })
+  stage('Emily pressed her little black 1 onto the thirty gold beads: now there are 31. (Say so in a few words, then ask her to try sharing the 31 out by 2, by 3 and by 5: tap each prime.)', { urgent: true })
+}
+
 export function openDoor() {
   if (!state.started || state.beat !== 'door' || state.done.door) return
   markDone('door')
@@ -158,7 +194,7 @@ export function strike() {
   if (!state.started || state.beat !== 'pearl' || state.done.pearl) return
   markDone('pearl')
   set({ struckAt: Date.now() })
-  stage('Emily struck the turquoise number with her hammer. It shattered into fragments across the floor, and she picked out the smallest one, a gleaming white pearl: its smallest divisor. Now the pearl will not stay still: it flies towards the shelf ("smallest piece: it MUST be prime!") and darts back to her hand ("no prime divides it: it CAN\'T be prime!"), back and forth, like a drunken fly that cannot decide where to land.', { urgent: true })
+  stage('Emily struck the turquoise number with her hammer. It shattered into its pieces, and she picked out the smallest, a gleaming white pearl. Every number breaks into primes, so the pearl is a prime. It flies to the shelf to find its place, and finds none: every prime there leaves remainder one, so it cannot be any of them. It darts back to her hand, then tries again. (Say it plainly: here is a prime that is NOT on the shelf. Then ask: so did the shelf hold every prime?)', { urgent: true })
 }
 
 export function turnKey() {
@@ -196,8 +232,11 @@ export function advance(why) {
   if (next === 'line') {
     return 'Step opened: the first hundred numbers are now laying themselves out in the air, primes glowing. Say one short line while they appear, then wait: you will be told when they are all out.'
   }
+  if (next === 'trial') {
+    return 'Step opened: three prime gems, 2, 3 and 5, now hang over the table. Tell her, in two short sentences: suppose someone claims these are ALL the primes there are; let us test that claim. Ask her to tap them to spin them together.'
+  }
   if (next === 'door') {
-    return 'You have conjured a door: it is rising out of the flagstones now, its plaque reading SUPPOSE THERE ARE ONLY FINITELY MANY PRIMES. Tell her: to be certain, we pretend the primes DO run out, and see that pretending break. Then she opens it.'
+    return 'You have conjured a door: it is rising out of the flagstones now, its plaque reading SUPPOSE THERE ARE ONLY FINITELY MANY PRIMES. Tell her: now the same trick, with EVERY prime. Behind this door the primes DO run out, and we will watch that pretending break. Then she opens it.'
   }
   if (next === 'escape') {
     return 'Contradiction reached! The pretend room is juddering and shaking apart, primes rolling off the shelf. Tell her: the supposition was impossible. Hand her the black iron cross (it is now in her hand) and urge her to get out through the far door.'
@@ -244,6 +283,11 @@ export function devSkip() {
   const { beat } = state
   if (beat === 'courtyard' && !state.done.courtyard) { for (const n of COURT_GEMS) if (!state.done.courtyard) strikeGem(n); return }
   if (beat === 'line' && !state.done.line) { set({ beatAt: Date.now() - LINE_SECONDS * 1000 }); return markDone('line') }
+  if (beat === 'trial' && !state.done.trial) {
+    if (state.trial.phase === 'list') return trialTap(2)
+    if (state.trial.phase === 'spun') return trialOne()
+    return trialTap(TRIAL_PRIMES.find(p => !state.trial.groups.includes(p)))
+  }
   if (beat === 'door') return openDoor()
   if (!state.done[beat]) {
     if (beat === 'shelf') { markDone('shelf'); set({ spin: 1 }) }
