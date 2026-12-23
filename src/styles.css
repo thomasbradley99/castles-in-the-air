@@ -525,3 +525,23 @@ a.cta-btn { text-decoration: none; }
 .action.exam { background: rgba(14,11,6,.9); backdrop-filter: blur(8px); padding: 14px 18px 12px; }
 .action.exam .question { font-size: 1.35rem; margin-bottom: .6rem; color: #fffaf0; }
 .action.exam .answers button { font-size: 1rem; padding: 9px 14px; }
+
+/* Prompt editor (?edit) */
+.editor { position: fixed; inset: 0; overflow: auto; background: #15120d; color: #f3ead6; font-family: var(--serif, Georgia, serif); padding: 24px clamp(14px, 4vw, 48px); display: flex; flex-direction: column; gap: 8px; }
+.editor header { display: flex; align-items: baseline; gap: 16px; flex-wrap: wrap; }
+.editor h1 { margin: 0; font-size: 1.8rem; color: #ffe7a8; }
+.editor .when { font-family: var(--mono, monospace); font-size: .75rem; opacity: .6; }
+.editor header a { margin-left: auto; color: #ffd98a; }
+.editor label { margin-top: 10px; font-family: var(--mono, monospace); font-size: .7rem; letter-spacing: .14em; text-transform: uppercase; color: #ffd98a; }
+.editor textarea { width: 100%; box-sizing: border-box; background: #0d0b08; color: #f3ead6; border: 1px solid #4a3f2c; border-radius: 8px; padding: 12px; font: 14px/1.55 ui-monospace, Menlo, monospace; resize: vertical; }
+.editor textarea.first { min-height: 70px; }
+.editor textarea.main { flex: 1; min-height: 55vh; }
+.editor .bar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; position: sticky; bottom: 0; background: #15120d; padding: 10px 0; }
+.editor button { font: inherit; font-size: 1rem; padding: 9px 16px; border-radius: 8px; border: 1px solid #6a5a3a; background: #2a2318; color: #f3ead6; cursor: pointer; }
+.editor button.save { background: #e8b64c; color: #241a05; border-color: #e8b64c; font-weight: 700; }
+.editor button:disabled { opacity: .45; cursor: default; }
+.editor .msg { color: #bfe3a0; }
+.editor .tip { opacity: .55; font-size: .9rem; margin: 0; }
+.editor.login { align-items: center; justify-content: center; }
+.editor.login form { display: flex; flex-direction: column; gap: 10px; width: min(380px, 90vw); }
+.editor.login input { font: inherit; font-size: 1.1rem; padding: 10px 12px; border-radius: 8px; border: 1px solid #6a5a3a; background: #0d0b08; color: #f3ead6; }
