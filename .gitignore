@@ -12,3 +12,7 @@ public/models/euclid-a.glb
 public/models/euclid-b.glb
 public/models/euclid-rig.glb
 !.env.example
+
+# The book stays private: keep your own copy here, it is never uploaded.
+book/
+*.pdf
