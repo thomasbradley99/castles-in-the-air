@@ -2,7 +2,7 @@
 // primes are, and do they run out?), then goes through Euclid's door into a
 // ghostly copy of the courtyard where the proof happens.
 //
-// Each beat has an action Emily performs and a question Euclid asks. The code
+// Each beat has an action the player performs and a question Euclid asks. The code
 // decides when an action is done; Euclid decides when she understands, by
 // calling `advance`. He can't skip an action, and she can't skip his question.
 
@@ -106,7 +106,7 @@ function markDone(beat) {
   set(s => ({ done: { ...s.done, [beat]: true } }))
 }
 
-// ── Emily's actions ──────────────────────────────────────────────────────
+// ── The player's actions ──────────────────────────────────────────────────────
 
 export function strikeGem(n) {
   if (!state.started || state.beat !== 'courtyard' || state.struck.includes(n)) return
@@ -114,8 +114,8 @@ export function strikeGem(n) {
   set({ struck, lastStrike: { n, at: Date.now() } })
   const pieces = factorSmall(n)
   stage(pieces.length > 1
-    ? `Emily struck ${n} with her hammer and it split into ${pieces.join(' × ')}.`
-    : `Emily struck ${n} with her hammer and it would not break: it just rang, smooth and whole. ${n} is prime.`)
+    ? `The player struck ${n} with her hammer and it split into ${pieces.join(' × ')}.`
+    : `The player struck ${n} with her hammer and it would not break: it just rang, smooth and whole. ${n} is prime.`)
   if (struck.length >= COURT_STRIKES && struck.some(k => factorSmall(k).length === 1)) {
     markDone('courtyard')
     stage(`That makes ${struck.length} gems struck. (Now ask your question about the gems that will not break.)`)
@@ -144,7 +144,7 @@ export function trialTap(p) {
   if (t.phase === 'list') {
     setTrial({ phase: 'spun' })
     sfx('spin')
-    stage('Emily spun 2, 3 and 5 together. They blurred into thirty gold beads on the table: 2 × 3 × 5 = 30. (Say what she made in a few words, then tell her to add her black 1.)', { urgent: true })
+    stage('The player spun 2, 3 and 5 together. They blurred into thirty gold beads on the table: 2 × 3 × 5 = 30. (Say what she made in a few words, then tell her to add her black 1.)', { urgent: true })
     return
   }
   if (t.phase === 'plus' && TRIAL_PRIMES.includes(p) && !t.groups.includes(p)) {
@@ -153,10 +153,10 @@ export function trialTap(p) {
     sfx(groups.length < TRIAL_PRIMES.length ? 'leftover' : 'aha')
     const n = 30 / p
     if (groups.length < TRIAL_PRIMES.length) {
-      stage(`Emily shared the 31 beads into groups of ${p}: ${n} neat groups, and ONE black bead left over on its own.${groups.length === 1 ? ' (React in a few words; she will try the others.)' : ''}`, { droppable: groups.length > 1 })
+      stage(`The player shared the 31 beads into groups of ${p}: ${n} neat groups, and ONE black bead left over on its own.${groups.length === 1 ? ' (React in a few words; she will try the others.)' : ''}`, { droppable: groups.length > 1 })
     } else {
       markDone('trial')
-      stage(`Emily shared the 31 beads into groups of ${p}: ${n} groups, and once again the one black bead left over. By 2, by 3, by 5: always one left over. (Now the aha, in two sentences: 30 was BUILT from 2, 3 and 5, so it shares out evenly by each of them; the extra 1 never can. So none of them divides 31, and 31 is a prime missing from the list. Then ask whether 2, 3 and 5 were really all the primes. One question; when she says no, call advance.)`, { urgent: true })
+      stage(`The player shared the 31 beads into groups of ${p}: ${n} groups, and once again the one black bead left over. By 2, by 3, by 5: always one left over. (Now the aha, in two sentences: 30 was BUILT from 2, 3 and 5, so it shares out evenly by each of them; the extra 1 never can. So none of them divides 31, and 31 is a prime missing from the list. Then ask whether 2, 3 and 5 were really all the primes. One question; when she says no, call advance.)`, { urgent: true })
     }
   }
 }
@@ -165,14 +165,14 @@ export function trialOne() {
   if (!state.started || state.beat !== 'trial' || state.trial.phase !== 'spun') return
   setTrial({ phase: 'plus' })
   sfx('snap')
-  stage('Emily pressed her little black 1 onto the thirty gold beads: now there are 31. (Say so in a few words, then ask her to try sharing the 31 out by 2, by 3 and by 5: tap each prime.)', { urgent: true })
+  stage('The player pressed her little black 1 onto the thirty gold beads: now there are 31. (Say so in a few words, then ask her to try sharing the 31 out by 2, by 3 and by 5: tap each prime.)', { urgent: true })
 }
 
 export function openDoor() {
   if (!state.started || state.beat !== 'door' || state.done.door) return
   markDone('door')
   sfx('door')
-  stage('Emily opened the door and stepped through, into a ghostly copy of the courtyard: the same cloisters and castle, washed out and pale, and a long shelf labelled "Primes (All Of Them)". (The game has moved on to the shelf step by itself: do not call advance. First, briefly: "Do not be alarmed by what you see here": this pale courtyard is the pretend world, built from our supposition. Then the map in two short sentences: here every prime sits on the shelf; same trick, multiply them all and add one. Then tell her to spin the shelf.)', { urgent: true })
+  stage('The player opened the door and stepped through, into a ghostly copy of the courtyard: the same cloisters and castle, washed out and pale, and a long shelf labelled "Primes (All Of Them)". (The game has moved on to the shelf step by itself: do not call advance. First, briefly: "Do not be alarmed by what you see here": this pale courtyard is the pretend world, built from our supposition. Then the map in two short sentences: here every prime sits on the shelf; same trick, multiply them all and add one. Then tell her to spin the shelf.)', { urgent: true })
   // The door has no question: walk straight through, in a flash.
   setTimeout(() => state.beat === 'door' && set({ flashAt: Date.now(), flash: 'ghost' }), 900)
   setTimeout(() => state.beat === 'door' && goTo('shelf'), 1800)
@@ -195,7 +195,7 @@ export function holdShelf(on) {
       set({ holding: false })
       markDone('shelf')
       sfx('aha')
-      stage('Emily spun every prime on the shelf together, faster and faster, until they blurred. Now a huge, heavy, dazzling orange number sits in her hand: EVERY shelf prime divides it. (One sentence. The game moves on by itself to the black 1: do not call advance, do not ask a question.)', { urgent: true })
+      stage('The player spun every prime on the shelf together, faster and faster, until they blurred. Now a huge, heavy, dazzling orange number sits in her hand: EVERY shelf prime divides it. (One sentence. The game moves on by itself to the black 1: do not call advance, do not ask a question.)', { urgent: true })
       flowOn('shelf', 2500)
     }
   }, 30)
@@ -205,7 +205,7 @@ export function pressOne() {
   if (!state.started || state.beat !== 'one' || state.done.one) return
   markDone('one')
   sfx('snap')
-  stage('Emily pressed her little black 1 onto the orange number: a lumpy turquoise number, one bigger. Just like the black bead with 2, 3 and 5, every shelf prime leaves exactly one over. A pale copy flies along the shelf and finds no place. (One or two sentences saying that. The game moves on by itself to the hammer: do not call advance, do not ask a question.)', { urgent: true })
+  stage('The player pressed her little black 1 onto the orange number: a lumpy turquoise number, one bigger. Just like the black bead with 2, 3 and 5, every shelf prime leaves exactly one over. A pale copy flies along the shelf and finds no place. (One or two sentences saying that. The game moves on by itself to the hammer: do not call advance, do not ask a question.)', { urgent: true })
   flowOn('one', 4500)
 }
 
@@ -214,10 +214,10 @@ export function testPrime(p) {
   if (state.tests.includes(p)) return
   const tests = [...state.tests, p]
   set({ tests, lastTest: { p, at: Date.now() } })
-  if (tests.length === 1) stage(`Emily tried dividing the turquoise number by ${p}. Remainder one.`)
+  if (tests.length === 1) stage(`The player tried dividing the turquoise number by ${p}. Remainder one.`)
   if (tests.length === 3) {
     markDone('test')
-    stage(`Emily has now tried ${tests.join(', ')}. Every single one leaves remainder one.`)
+    stage(`The player has now tried ${tests.join(', ')}. Every single one leaves remainder one.`)
   }
 }
 
@@ -226,14 +226,14 @@ export function strike() {
   markDone('pearl')
   set({ struckAt: Date.now() })
   sfx('shatter')
-  stage(`Emily struck the turquoise number with her hammer. It shattered, and she picked out the smallest piece, a gleaming white pearl: a prime that is NOT on the shelf, because every shelf prime leaves one over. The shelf did not hold every prime! (Say that in one sentence, with delight. Then set YOUR TEST, exactly once: "Now, my test. Tell me in your own words: why can the primes never run out?" Her screen offers three answers and she may type her own. Judge her answer as in the prompt: if she has the idea, multiply the list, add one, none of them divides it, so some prime is missing, call advance. If not, say kindly what is wrong in one sentence and ask her to try again.)`, { urgent: true })
+  stage(`The player struck the turquoise number with her hammer. It shattered, and she picked out the smallest piece, a gleaming white pearl: a prime that is NOT on the shelf, because every shelf prime leaves one over. The shelf did not hold every prime! (Say that in one sentence, with delight. Then set YOUR TEST, exactly once: "Now, my test. Tell me in your own words: why can the primes never run out?" Her screen offers three answers and she may type her own. Judge her answer as in the prompt: if she has the idea, multiply the list, add one, none of them divides it, so some prime is missing, call advance. If not, say kindly what is wrong in one sentence and ask her to try again.)`, { urgent: true })
 }
 
 export function turnKey() {
   if (!state.started || state.beat !== 'escape' || state.done.escape) return
   markDone('escape')
   sfx('win')
-  stage('Emily turned the black iron cross in the far door and stepped through, back out into the real, sunlit courtyard. Behind her the door folds in on itself and becomes a key: a black iron cross with a gold medallion, engraved Q.E.D. and There are infinitely many prime numbers. (Say Q.E.D. and tell her the key is hers: proofs like this unlock the rest of the castle.)', { urgent: true })
+  stage('The player turned the black iron cross in the far door and stepped through, back out into the real, sunlit courtyard. Behind her the door folds in on itself and becomes a key: a black iron cross with a gold medallion, engraved Q.E.D. and There are infinitely many prime numbers. (Say Q.E.D. and tell her the key is hers: proofs like this unlock the rest of the castle.)', { urgent: true })
   set({ flashAt: Date.now(), flash: 'sun' })
   setTimeout(() => goTo('done'), 1000)
 }
@@ -242,7 +242,7 @@ let lastPoke = 0
 export function poke() {
   if (!state.started || Date.now() - lastPoke < 8000) return
   lastPoke = Date.now()
-  stage('Emily poked Euclid on the arm to get his attention.', { droppable: true })
+  stage('The player poked Euclid on the arm to get his attention.', { droppable: true })
 }
 
 // ── Euclid's tools ───────────────────────────────────────────────────────
